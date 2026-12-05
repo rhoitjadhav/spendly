@@ -1,0 +1,15 @@
+QUERY_TIMEOUT_SECONDS = 30
+MAX_ROWS_LIMIT = 50
+
+FORBIDDEN_KEYWORDS = [
+    "CREATE",
+    "DROP",
+    "DELETE",
+    "INSERT",
+    "UPDATE",
+    "ALTER",
+    "PRAGMA",
+    "EXEC",
+    "GRANT",
+    "REVOKE",
+]

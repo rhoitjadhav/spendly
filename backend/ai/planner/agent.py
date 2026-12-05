@@ -13,7 +13,7 @@ from langchain_core.messages import HumanMessage, SystemMessage, ToolCall
 class PlannerAgent(BaseAgent):
     name = "planner"
     system_prompt = PLANNER_AGENT_SYSTEM_PROMPT
-    model = "llama3.2"  # llama2 zephyr:7b openchat orca2
+    model = "anthropic/claude-3.5-sonnet"  # anthropic/claude-3.5-sonnet llama3.2 zephyr:7b openchat orca2
     provider = ModelProvider.OLLAMA
 
     def __init__(self):

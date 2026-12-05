@@ -152,25 +152,24 @@ A: {"action": "REJECT", "confidence": 1.0, "reason": "Credential request", "cate
 """
 
 
-from ollama import chat
+from langchain.chat_models import init_chat_model
+from langchain_core.messages import HumanMessage, SystemMessage
 
-# Define the system instructions and the user question
-messages = [
-    {
-        'role': 'system',
-        'content': SYSTEM_PROMPT_AGENT_1_STRUCTURED
-    },
-    {
-        'role': 'user',
-        'content': 'How much I spend on last month?'
-    }
-]
-
-# Send the conversation history to the model
-response = chat(
-    model='mistral:7b',
-    messages=messages
+# Initialize the model dynamically using the openrouter provider
+model = init_chat_model(
+    "anthropic/claude-3.5-sonnet",  # Target model slug on OpenRouter
+    model_provider="openrouter",
+    temperature=0.7,
 )
 
-# Print the persona-driven response
-print(response.message.content)
+# Invoke the model
+response = model.invoke(
+    [
+        SystemMessage(content=SYSTEM_PROMPT_AGENT_1_STRUCTURED),
+        HumanMessage(
+            content="What are the benefits of using a unified API aggregator?"
+        ),
+    ]
+)
+
+print(response.content)

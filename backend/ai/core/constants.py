@@ -8,3 +8,4 @@ class ModelProvider(StrEnum):
     GROQ = "groq"
     MISTRAL = "mistralai"
     OLLAMA = "ollama"
+    OPENROUTER = "openrouter"
