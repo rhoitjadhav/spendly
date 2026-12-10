@@ -4,11 +4,14 @@ from datetime import datetime
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from ai.base_agent import BaseAgent
+from ai.common.schemas import ChatResponse, ModelQueryRequest
 from ai.core.constants import ModelProvider
 from ai.core.llm import LLM
+from ai.explorer.agent import Explorer
 from ai.planner.constants import PLANNER_SYSTEM_PROMPT
 from ai.planner.schemas import ExecutionPlan, IST
 from ai.planner.utils import format_schema_for_prompt, get_database_schema
+from ai.response_formatter.agent import ResponseFormatter
 from langchain_core.messages import HumanMessage, SystemMessage
 
 
@@ -79,3 +82,24 @@ class PlannerAgent(BaseAgent):
 
         except Exception:
             return ExecutionPlan(queries=[], reasoning="Failed to generate plan")
+
+    async def run(self, payload: ModelQueryRequest) -> ChatResponse:
+        """Execute full 3-agent pipeline: plan → explore → format."""
+        question = payload.query
+
+        try:
+            # Step 1: Planner - generate execution plan
+            plan = await self.plan(question)
+
+            # Step 2: Explorer - execute queries
+            explorer = Explorer()
+            explorer_response = await explorer.explore(plan, self._session)
+
+            # Step 3: ResponseFormatter - generate narrative
+            formatter = ResponseFormatter(self._llm_client)
+            formatted = await formatter.format(question, explorer_response)
+
+            return ChatResponse(chat=formatted.answer)
+
+        except Exception:
+            return ChatResponse(chat="Failed to process query")
