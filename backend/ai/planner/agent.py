@@ -1,51 +1,81 @@
-from datetime import datetime, timedelta
+import json
+from datetime import datetime
+
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from ai.base_agent import BaseAgent
-from ai.common.schemas import ModelQueryRequest
 from ai.core.constants import ModelProvider
 from ai.core.llm import LLM
-from ai.planner.constants import PLANNER_AGENT_SYSTEM_PROMPT
-from ai.planner.schemas import IST, DateContext
-from ai.tools import default_tools, lending_tools, transaction_tools
-from langchain_core.messages import HumanMessage, SystemMessage, ToolCall
+from ai.planner.constants import PLANNER_SYSTEM_PROMPT
+from ai.planner.schemas import ExecutionPlan, IST
+from ai.planner.utils import format_schema_for_prompt, get_database_schema
+from langchain_core.messages import HumanMessage, SystemMessage
 
 
 class PlannerAgent(BaseAgent):
     name = "planner"
-    system_prompt = PLANNER_AGENT_SYSTEM_PROMPT
-    model = "anthropic/claude-3.5-sonnet"  # anthropic/claude-3.5-sonnet llama3.2 zephyr:7b openchat orca2
+    system_prompt = PLANNER_SYSTEM_PROMPT
+    model = "anthropic/claude-3.5-sonnet"
     provider = ModelProvider.OLLAMA
 
-    def __init__(self):
+    def __init__(self, session: AsyncSession):
         self._llm_client = LLM(
             self.model, self.provider, temperature=0.0
         ).get_llm_client()
+        self._session = session
+        self._schema: dict | None = None
 
-    def _format_planner_prompt(self) -> str:
-        """Defaults to 'now' in IST — servers run UTC, and 'this month'
-        must match the user's calendar at midnight."""
+    async def _load_schema(self) -> dict:
+        """Load schema once, cache it."""
+        if self._schema is not None:
+            return self._schema
+        self._schema = await get_database_schema(self._session)
+        return self._schema
 
+    def _format_prompt(self) -> str:
+        """Format system prompt with schema and date context."""
         today = datetime.now(IST).date()
         month_start = today.replace(day=1)
-        prev_month_end = month_start - timedelta(days=1)
-        prev_month_start = prev_month_end.replace(day=1)
-        ctx = DateContext(today, month_start, prev_month_start, prev_month_end)
 
-        return (
-            self.system_prompt.replace("{today}", ctx.today.isoformat())
-            .replace("{month_start}", ctx.month_start.isoformat())
-            .replace("{prev_month_start}", ctx.prev_month_start.isoformat())
-            .replace("{prev_month_end}", ctx.prev_month_end.isoformat())
+        schema = self._schema or {}
+        schema_text = format_schema_for_prompt(schema)
+
+        return self.system_prompt.format(
+            SCHEMA_CONTEXT=schema_text,
+            TODAY=today.isoformat(),
+            MONTH_START=month_start.isoformat(),
         )
 
-    async def run(self, content: ModelQueryRequest) -> list[ToolCall]:
+    async def plan(self, question: str) -> ExecutionPlan:
+        """Generate execution plan from user question."""
+        await self._load_schema()
+
+        system_msg = self._format_prompt()
         messages = [
-            SystemMessage(content=self._format_planner_prompt()),
-            HumanMessage(content=content.query),
+            SystemMessage(content=system_msg),
+            HumanMessage(content=question),
         ]
 
-        bind_tools = self._llm_client.bind_tools(
-            tools=transaction_tools + lending_tools + default_tools
-        )
-        reply = bind_tools.invoke(messages)
-        return reply.tool_calls
+        try:
+            response = self._llm_client.invoke(messages)
+            content = str(response.content)
+
+            # Parse JSON response
+            # Try to extract JSON from markdown code blocks first
+            if "```json" in content:
+                json_start = content.find("```json") + 7
+                json_end = content.find("```", json_start)
+                content = content[json_start:json_end].strip()
+            elif "```" in content:
+                json_start = content.find("```") + 3
+                json_end = content.find("```", json_start)
+                content = content[json_start:json_end].strip()
+
+            data = json.loads(content)
+            return ExecutionPlan(
+                queries=data.get("queries", []),
+                reasoning=data.get("reasoning", ""),
+            )
+
+        except Exception:
+            return ExecutionPlan(queries=[], reasoning="Failed to generate plan")

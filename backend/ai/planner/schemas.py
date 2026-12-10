@@ -60,3 +60,10 @@ class DateContext:
     month_start: date
     prev_month_start: date
     prev_month_end: date
+
+
+class ExecutionPlan(BaseModel):
+    """Plan for what queries to execute."""
+
+    queries: list[str] = Field(description="Logical query steps (not SQL), ordered")
+    reasoning: str = Field(description="Why this plan answers the question")
