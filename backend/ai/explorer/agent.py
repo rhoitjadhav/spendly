@@ -28,6 +28,8 @@ class Explorer(BaseAgent):
         """
         raw_results = []
         warnings = []
+        executed_queries: list[str] = []
+        query_errors: list[str | None] = []
         steps_taken = 0
 
         # Limit queries to prevent abuse
@@ -35,20 +37,28 @@ class Explorer(BaseAgent):
 
         for step in queries:
             steps_taken += 1
+            executed_queries.append(step)
 
             try:
                 result = await run_sql(step, session)
 
                 if result.get("error"):
-                    warnings.append(f"Step {steps_taken}: {result['error']}")
+                    err = result["error"]
+                    warnings.append(f"Step {steps_taken}: {err}")
+                    query_errors.append(err)
                 else:
                     raw_results.append(result.get("rows", []))
+                    query_errors.append(None)
 
             except Exception as e:
-                warnings.append(f"Step {steps_taken}: Execution failed: {str(e)}")
+                err = f"Execution failed: {str(e)}"
+                warnings.append(f"Step {steps_taken}: {err}")
+                query_errors.append(err)
 
         return ExplorerResponse(
             raw_results=raw_results,
             warnings=warnings,
             steps_taken=steps_taken,
+            executed_queries=executed_queries,
+            query_errors=query_errors,
         )

@@ -1,5 +1,6 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import Layout from './components/Layout'
+import Ask from './pages/Ask'
 import Dashboard from './pages/Dashboard'
 import Lendings from './pages/Lendings'
 import Transactions from './pages/Transactions'
@@ -15,6 +16,7 @@ export default function App() {
           <Route path="transactions" element={<Transactions />} />
           <Route path="lendings" element={<Lendings />} />
           <Route path="upload" element={<Upload />} />
+          <Route path="ask" element={<Ask />} />
         </Route>
       </Routes>
     </BrowserRouter>

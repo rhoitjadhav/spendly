@@ -4,7 +4,7 @@ from datetime import datetime
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from ai.base_agent import BaseAgent
-from ai.common.schemas import ChatResponse, ModelQueryRequest
+from ai.common.schemas import ChatResponse, ModelQueryRequest, ToolCall
 from ai.core.constants import ModelProvider
 from ai.core.llm import LLM
 from ai.explorer.agent import Explorer
@@ -99,7 +99,19 @@ class PlannerAgent(BaseAgent):
             formatter = ResponseFormatter(self._llm_client)
             formatted = await formatter.format(question, explorer_response)
 
-            return ChatResponse(chat=formatted.answer)
+            tool_calls = [
+                ToolCall(
+                    name="run_sql",
+                    arguments={"query": q},
+                    error=err,
+                )
+                for q, err in zip(
+                    explorer_response.executed_queries,
+                    explorer_response.query_errors,
+                )
+            ]
+
+            return ChatResponse(answer=formatted.answer, tool_calls=tool_calls)
 
         except Exception:
-            return ChatResponse(chat="Failed to process query")
+            return ChatResponse(answer="Failed to process query", tool_calls=[])

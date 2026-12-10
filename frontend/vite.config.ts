@@ -5,7 +5,8 @@ export default defineConfig({
   plugins: [react()],
   server: {
     proxy: {
-      '/api': 'http://backend:8000',
+      '/api/v1/chat': { target: 'http://ai:8100', changeOrigin: true },
+      '/api': { target: 'http://backend:8000', changeOrigin: true },
     },
   },
 })
