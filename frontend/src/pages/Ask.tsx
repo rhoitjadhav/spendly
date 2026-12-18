@@ -1,8 +1,9 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { C, MONO } from '../lib/theme'
 import { useChatStore } from '../store/chatStore'
 import type { AssistantMessage, Message, UserMessage } from '../store/chatStore'
-import type { ToolCall } from '../api/ask'
+import type { ChartData, ToolCall } from '../api/ask'
 import { sendMessage } from '../api/ask'
 
 // ── Constants ─────────────────────────────────────────────────
@@ -61,7 +62,8 @@ function renderInline(text: string, key = '') {
 }
 
 function isNumCell(s: string) {
-  return /^[−\-+]?(₹[\d,]+(\.\d+)?|\d[\d,]*(\.\d+)?%?)$/.test(s.trim())
+  const raw = s.trim().replace(/^\*\*|\*\*$/g, '')
+  return /^[−\-+]?(₹[\d,]+(\.\d+)?|\d[\d,]*(\.\d+)?%?)$/.test(raw)
 }
 
 function StatusPill({ s }: { s: string }) {
@@ -126,6 +128,41 @@ function parseBlocks(text: string): MdBlock[] {
   return blocks
 }
 
+function MdTable({ rows }: { rows: string[][] }) {
+  const [head, ...body] = rows
+  if (!head) return null
+  const numCols = head.map((_, ci) => body.length > 0 && body.every((r) => isNumCell(r[ci] || '') || !(r[ci] || '').trim()))
+  return (
+    <div style={{ border: `1px solid ${C.border}`, borderRadius: 8, overflow: 'hidden' }}>
+      <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
+        <thead>
+          <tr>
+            {head.map((h, ci) => (
+              <th key={ci} scope="col" style={{ textAlign: numCols[ci] ? 'right' : 'left', padding: '7px 12px', fontSize: 11, fontWeight: 600, letterSpacing: '.05em', textTransform: 'uppercase', color: C.t3, background: 'var(--input-bg)', borderBottom: `1px solid ${C.border}` }}>
+                {h}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {body.map((r, ri) => {
+            const total = /^\*\*/.test(r[0])
+            return (
+              <tr key={ri} style={{ borderTop: ri ? `1px solid var(--border-faint)` : 'none', background: total ? C.hover : 'transparent' }}>
+                {r.map((c, ci) => (
+                  <td key={ci} style={{ padding: '7px 12px', textAlign: numCols[ci] ? 'right' : 'left', color: numCols[ci] ? C.t1 : C.t2, whiteSpace: numCols[ci] ? 'nowrap' : 'normal' }}>
+                    {STATUS_COLORS[c.toLowerCase()] ? <StatusPill s={c} /> : renderInline(c, `${ri}-${ci}`)}
+                  </td>
+                ))}
+              </tr>
+            )
+          })}
+        </tbody>
+      </table>
+    </div>
+  )
+}
+
 function AskMarkdown({ text, compact = false }: { text: string; compact?: boolean }) {
   const blocks = parseBlocks(text)
   return (
@@ -142,45 +179,12 @@ function AskMarkdown({ text, compact = false }: { text: string; compact?: boolea
         if (b.t === 'list') {
           const Tag = b.ordered ? 'ol' : 'ul'
           return (
-            <Tag key={bi} style={{ margin: 0, paddingLeft: b.ordered ? 22 : 18, display: 'flex', flexDirection: 'column', gap: 4 }}>
+            <Tag key={bi} style={{ margin: 0, paddingLeft: b.ordered ? 22 : 12, display: 'flex', flexDirection: 'column', gap: 4 }}>
               {b.items.map((it, ii) => <li key={ii} style={{ paddingLeft: 2 }}>{renderInline(it, `${bi}-${ii}`)}</li>)}
             </Tag>
           )
         }
-        if (b.t === 'table') {
-          const [head, ...body] = b.rows
-          if (!head) return null
-          const numCols = head.map((_, ci) => body.length > 0 && body.every((r) => isNumCell(r[ci] || '') || !(r[ci] || '').trim()))
-          return (
-            <div key={bi} style={{ border: `1px solid ${C.border}`, borderRadius: 8, overflow: 'hidden' }}>
-              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
-                <thead>
-                  <tr>
-                    {head.map((h, ci) => (
-                      <th key={ci} scope="col" style={{ textAlign: numCols[ci] ? 'right' : 'left', padding: '7px 12px', fontSize: 11, fontWeight: 600, letterSpacing: '.05em', textTransform: 'uppercase', color: C.t3, background: 'var(--input-bg)', borderBottom: `1px solid ${C.border}` }}>
-                        {h}
-                      </th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {body.map((r, ri) => {
-                    const total = /^\*\*/.test(r[0])
-                    return (
-                      <tr key={ri} style={{ borderTop: ri ? `1px solid var(--border-faint)` : 'none', background: total ? C.hover : 'transparent' }}>
-                        {r.map((c, ci) => (
-                          <td key={ci} style={{ padding: '7px 12px', textAlign: numCols[ci] ? 'right' : 'left', color: numCols[ci] ? C.t1 : C.t2, whiteSpace: numCols[ci] ? 'nowrap' : 'normal' }}>
-                            {STATUS_COLORS[c.toLowerCase()] ? <StatusPill s={c} /> : renderInline(c, `${ri}-${ci}`)}
-                          </td>
-                        ))}
-                      </tr>
-                    )
-                  })}
-                </tbody>
-              </table>
-            </div>
-          )
-        }
+        if (b.t === 'table') return <MdTable key={bi} rows={b.rows} />
         return null
       })}
     </div>
@@ -257,6 +261,190 @@ function UploadIcon({ size = 14 }: { size?: number }) {
 
 const ghostBtn: React.CSSProperties = { display: 'inline-flex', alignItems: 'center', gap: 6, height: 28, padding: '0 8px', borderRadius: 7, border: 'none', background: 'transparent', color: C.t3, fontSize: 12.5, fontWeight: 500, cursor: 'pointer', fontFamily: 'inherit' }
 
+// ── Charts (Variant C: one chart, sits under the headline) ───
+
+const CHART_COLORS = ['#6366f1', '#8b5cf6', '#22d3ee', '#f59e0b', '#4ade80', '#f87171', '#94a3b8']
+const CAP: React.CSSProperties = { fontSize: 11, fontWeight: 600, letterSpacing: '.06em', textTransform: 'uppercase', color: C.t3 }
+
+function fmtAmt(v: number, unit: string) {
+  if (unit === '%') return `${v.toFixed(1)}%`
+  if (!unit) return v.toLocaleString('en-IN', { maximumFractionDigits: 2 })
+  return `${v < 0 ? '−' : ''}${unit}${Math.abs(v).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+}
+
+function fmtTick(v: number, unit: string) {
+  if (unit === '%' || !unit) return fmtAmt(v, unit)
+  if (Math.abs(v) >= 1e5) return `${unit}${(v / 1e5).toFixed(1)}L`
+  if (Math.abs(v) >= 1e3) return `${unit}${(v / 1e3).toFixed(0)}k`
+  return `${unit}${Math.round(v)}`
+}
+
+function DonutChart({ chart }: { chart: ChartData }) {
+  const { labels, values, unit } = chart
+  const total = values.reduce((s, v) => s + v, 0)
+  const circ = 2 * Math.PI * 50
+  let acc = 0
+  return (
+    <div style={{ display: 'flex', alignItems: 'center', gap: 20, flexWrap: 'wrap' }}>
+      <svg width="150" height="150" viewBox="0 0 120 120" role="img" aria-label={`Donut chart, total ${fmtAmt(total, unit)}`} style={{ flexShrink: 0 }}>
+        <circle cx="60" cy="60" r="50" fill="none" style={{ stroke: 'var(--border-faint)' }} strokeWidth="16" />
+        {values.map((v, i) => {
+          const f = total ? v / total : 0
+          const seg = (
+            <circle key={labels[i]} cx="60" cy="60" r="50" fill="none" style={{ stroke: CHART_COLORS[i % CHART_COLORS.length] }} strokeWidth="16" strokeDasharray={`${f * circ} ${circ}`} strokeDashoffset={-acc * circ} transform="rotate(-90 60 60)" />
+          )
+          acc += f
+          return seg
+        })}
+        <text x="60" y="64" textAnchor="middle" style={{ fill: 'var(--t1)', ...MONO, fontSize: 11, fontWeight: 600 }}>{fmtAmt(total, unit)}</text>
+      </svg>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 6, flex: 1, minWidth: 200 }}>
+        {labels.map((l, i) => (
+          <div key={l} style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13 }}>
+            <span style={{ width: 8, height: 8, borderRadius: 2, background: CHART_COLORS[i % CHART_COLORS.length], flexShrink: 0 }} />
+            <span style={{ color: C.t2, flex: 1 }}>{l}</span>
+            <span style={{ ...MONO, color: C.t1 }}>{fmtAmt(values[i] ?? 0, unit)}</span>
+            <span style={{ ...MONO, color: C.t3, width: 48, textAlign: 'right' }}>{total ? ((values[i] ?? 0) / total * 100).toFixed(1) : '0.0'}%</span>
+          </div>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+function HBarChart({ chart }: { chart: ChartData }) {
+  const { labels, values, unit } = chart
+  const max = Math.max(...values, 1)
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+      {labels.map((l, i) => (
+        <div key={l} style={{ display: 'grid', gridTemplateColumns: '110px 1fr auto', gap: 10, alignItems: 'center', fontSize: 13 }}>
+          <span style={{ color: C.t2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{l}</span>
+          <div style={{ height: 10, background: 'var(--border-faint)', borderRadius: 99, overflow: 'hidden' }}>
+            <div style={{ width: `${(values[i] ?? 0) / max * 100}%`, height: '100%', background: CHART_COLORS[0], borderRadius: 99 }} />
+          </div>
+          <span style={{ ...MONO, color: C.t1, whiteSpace: 'nowrap' }}>{fmtAmt(values[i] ?? 0, unit)}</span>
+        </div>
+      ))}
+    </div>
+  )
+}
+
+function ColumnChart({ chart }: { chart: ChartData }) {
+  const { labels, values, unit } = chart
+  const max = Math.max(...values, 1)
+  return (
+    <div style={{ display: 'flex', alignItems: 'flex-end', gap: 14, height: 190 }}>
+      {labels.map((l, i) => (
+        <div key={l} style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'flex-end', height: '100%', gap: 6, minWidth: 0 }}>
+          <span style={{ ...MONO, fontSize: 12, color: C.t1, whiteSpace: 'nowrap' }}>{fmtAmt(values[i] ?? 0, unit)}</span>
+          <div style={{ width: '100%', maxWidth: 64, height: (values[i] ?? 0) / max * 130, borderRadius: '4px 4px 0 0', background: CHART_COLORS[0] }} />
+          <span style={{ fontSize: 12, color: C.t3, textAlign: 'center' }}>{l}</span>
+        </div>
+      ))}
+    </div>
+  )
+}
+
+function TrendChart({ chart, area }: { chart: ChartData; area: boolean }) {
+  const { labels, values, unit, title } = chart
+  const data = labels.map((label, i) => ({ label, value: values[i] ?? 0 }))
+  return (
+    <ResponsiveContainer width="100%" height={180}>
+      <AreaChart data={data} margin={{ left: 0, right: 8, top: 8, bottom: 0 }}>
+        <defs>
+          <linearGradient id="areaGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="5%" stopColor="#6366f1" stopOpacity={0.18} />
+            <stop offset="95%" stopColor="#6366f1" stopOpacity={0} />
+          </linearGradient>
+        </defs>
+        <CartesianGrid vertical={false} stroke="var(--border-faint)" />
+        <XAxis dataKey="label" tick={{ fontSize: 11, fill: 'var(--t3)' }} axisLine={false} tickLine={false} />
+        <YAxis tick={{ fontSize: 11, fill: 'var(--t3)' }} tickFormatter={(v: number) => fmtTick(v, unit)} axisLine={false} tickLine={false} width={52} />
+        <Tooltip formatter={(v: number) => [fmtAmt(v, unit), title]} contentStyle={{ background: C.surface, border: `1px solid ${C.border}`, borderRadius: 8, fontSize: 13 }} />
+        <Area type="monotone" dataKey="value" stroke="#818cf8" strokeWidth={2} fill={area ? 'url(#areaGrad)' : 'none'} dot={{ r: 3.5, fill: '#818cf8', strokeWidth: 0 }} activeDot={{ r: 5 }} />
+      </AreaChart>
+    </ResponsiveContainer>
+  )
+}
+
+function AskChart({ chart }: { chart: ChartData }) {
+  switch (chart.type) {
+    case 'donut': return <DonutChart chart={chart} />
+    case 'bar': return <HBarChart chart={chart} />
+    case 'column': return <ColumnChart chart={chart} />
+    case 'line': return <TrendChart chart={chart} area={false} />
+    case 'area': return <TrendChart chart={chart} area />
+    default: return null
+  }
+}
+
+// ── Chart-led answer card (Variant C) ─────────────────────────
+
+function Insights({ items }: { items: string[] }) {
+  return (
+    <div style={{ borderTop: '1px solid var(--border-faint)', paddingTop: 12, display: 'flex', flexDirection: 'column', gap: 8 }}>
+      <div style={CAP}>Insights</div>
+      <ul style={{ margin: 0, padding: 0, listStyle: 'none', display: 'flex', flexDirection: 'column', gap: 7 }}>
+        {items.map((t, i) => (
+          <li key={i} style={{ display: 'flex', gap: 9, fontSize: 13.5, color: C.t2, lineHeight: 1.5 }}>
+            <span style={{ width: 6, height: 6, borderRadius: '50%', background: 'var(--accent)', marginTop: 7, flexShrink: 0 }} />
+            <span>{renderInline(t, `ins${i}`)}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  )
+}
+
+function ChartAnswer({ text, charts, compact }: { text: string; charts: ChartData[]; compact: boolean }) {
+  const [open, setOpen] = useState(false)
+  const blocks = parseBlocks(text)
+  const lead = blocks.find((b) => b.t === 'lead')
+  const paras = blocks.filter((b): b is Extract<MdBlock, { t: 'p' }> => b.t === 'p')
+  const tables = blocks.filter((b): b is Extract<MdBlock, { t: 'table' }> => b.t === 'table')
+  const insights = blocks.flatMap((b) => (b.t === 'list' ? b.items : []))
+
+  // With a headline figure, a short first paragraph is its label; the rest is the caption.
+  const label = lead && paras[0] && paras[0].text.length <= 90 ? paras[0] : undefined
+  const caption = paras.filter((p) => p !== label)
+  const chart = charts[0]
+
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+      {(chart || lead) && (
+        <div>
+          {chart && <div style={{ ...CAP, marginBottom: 6 }}>{chart.title}</div>}
+          {lead && (
+            <div style={{ ...MONO, fontSize: compact ? 22 : 26, fontWeight: 600, color: C.t1, letterSpacing: '-0.02em', lineHeight: 1.2, fontVariantNumeric: 'tabular-nums' }}>
+              {lead.text.slice(2, -2)}
+            </div>
+          )}
+          {label && <div style={{ fontSize: 13, color: C.t3, marginTop: 2 }}>{renderInline(label.text, 'label')}</div>}
+        </div>
+      )}
+      {charts.map((c, i) => <AskChart key={i} chart={c} />)}
+      {caption.map((p, i) => (
+        <p key={i} style={{ margin: 0, fontSize: 13.5, color: C.t2, lineHeight: 1.55 }}>{renderInline(p.text, `cap${i}`)}</p>
+      ))}
+      {tables.length > 0 && (
+        <div>
+          <button className="ask-btn" onClick={() => setOpen((o) => !o)} aria-expanded={open} style={ghostBtn}>
+            <span style={{ display: 'inline-flex', transform: open ? 'rotate(90deg)' : 'none', transition: 'transform .15s' }}><ChevronIcon /></span>
+            Details
+          </button>
+          {open && (
+            <div style={{ marginTop: 8, display: 'flex', flexDirection: 'column', gap: 10 }}>
+              {tables.map((t, i) => <MdTable key={i} rows={t.rows} />)}
+            </div>
+          )}
+        </div>
+      )}
+      {insights.length > 0 && <Insights items={insights} />}
+    </div>
+  )
+}
+
 function UserMsg({ m, compact }: { m: UserMessage; compact?: boolean }) {
   return (
     <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
@@ -321,7 +509,9 @@ function AsstMsg({ m, compact, onRetry, onSuggest }: { m: AssistantMessage; comp
             {m.refusal ? 'Outside what I can answer' : 'No matching data'}
           </div>
         )}
-        <AskMarkdown text={m.answer ?? ''} compact={compact} />
+        {m.refusal || m.nodata
+          ? <AskMarkdown text={m.answer ?? ''} compact={compact} />
+          : <ChartAnswer text={m.answer ?? ''} charts={m.charts ?? []} compact={!!compact} />}
         {m.refusal && (
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 12 }}>
             {SUGGESTIONS.slice(0, 2).map((s) => (
@@ -493,6 +683,7 @@ export function useChat() {
         status: 'done',
         answer: res.answer,
         tool_calls: res.tool_calls,
+        charts: res.charts ?? [],
         time: now(),
         refusal,
         nodata,
@@ -512,6 +703,7 @@ export function useChat() {
         status: 'done',
         answer: res.answer,
         tool_calls: res.tool_calls,
+        charts: res.charts ?? [],
         time: now(),
       })
     } catch {
