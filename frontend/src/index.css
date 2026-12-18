@@ -74,9 +74,18 @@
 .ask-composer textarea:focus-visible { outline: none; }
 
 .ask-kbd { font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--t3); background: var(--hover); border: 1px solid var(--border); border-radius: 4px; padding: 0 4px; }
+.ask-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* Message entry animation */
+[role="log"] > div > * { animation: ask-msg-enter .18s ease-out; }
+@keyframes ask-msg-enter { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+
+/* Hover states for suggestion cards and chips */
+.ask-card:hover { border-color: var(--accent-bdr) !important; background: var(--hover) !important; color: var(--t1) !important; }
+.ask-chip:hover { border-color: var(--accent-bdr) !important; background: var(--hover) !important; color: var(--t1) !important; }
 
 @media (prefers-reduced-motion: reduce) {
-  .ask-dots i, .ask-spin { animation: none !important; }
+  .ask-dots i, .ask-spin, [role="log"] > div > * { animation: none !important; }
   .ask-dots i { opacity: .7; }
 }
 

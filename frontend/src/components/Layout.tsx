@@ -3,7 +3,17 @@ import { Link, Outlet, useLocation } from 'react-router-dom'
 import { Moon, Sun, Users } from 'lucide-react'
 import { C } from '../lib/theme'
 import { useThemeStore } from '../store/themeStore'
+import { useChatStore } from '../store/chatStore'
 import AskPanel, { AskHeaderButton } from './AskPanel'
+
+function NewChatIcon() {
+  return (
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ flexShrink: 0, display: 'block' }}>
+      <path d="M12 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/>
+      <path d="M18.375 2.625a2.121 2.121 0 1 1 3 3L12 15l-4 1 1-4Z"/>
+    </svg>
+  )
+}
 
 const nav = [
   {
@@ -64,6 +74,7 @@ const ASK_PANEL_PAGES = ['/dashboard', '/transactions', '/lendings']
 export default function Layout() {
   const { pathname } = useLocation()
   const { isDark, toggle } = useThemeStore()
+  const { messages, reset: resetChat } = useChatStore()
   const [panelOpen, setPanelOpen] = useState(false)
   const isAsk = pathname === '/ask'
   const showAskBtn = ASK_PANEL_PAGES.includes(pathname)
@@ -153,11 +164,23 @@ export default function Layout() {
 
       {/* Main content column */}
       <div className="layout-main" style={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden', minWidth: 0 }}>
-        <header className="layout-header" style={{ background: C.nav, borderBottom: `1px solid ${C.border}`, padding: '14px 24px', flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+        <header className="layout-header" style={{ background: C.nav, borderBottom: `1px solid ${C.borderFaint}`, padding: '14px 24px', flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
           <h2 style={{ fontSize: 14, fontWeight: 600, color: C.t1, margin: 0 }}>
             {nav.find(n => n.to === pathname)?.label ?? 'Spendly'}
           </h2>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            {isAsk && messages.length > 0 && (
+              <span style={{ fontSize: 12, color: C.t3 }}>Not saved · clears when you refresh</span>
+            )}
+            {isAsk && (
+              <button
+                className="ask-btn"
+                onClick={resetChat}
+                style={{ display: 'inline-flex', alignItems: 'center', gap: 7, height: 32, padding: '0 12px', borderRadius: 8, border: `1px solid ${C.border}`, background: C.surface, color: C.t1, fontSize: 13, fontWeight: 500, cursor: 'pointer', fontFamily: 'inherit' }}
+              >
+                <NewChatIcon /> New chat
+              </button>
+            )}
             {showAskBtn && (
               <AskHeaderButton open={panelOpen} onClick={() => setPanelOpen(o => !o)} />
             )}

@@ -1,8 +1,11 @@
 """ResponseFormatter agent: generates narrative markdown with charts and insights."""
 
 import json
+from datetime import date, datetime
+from decimal import Decimal
+from uuid import UUID
 
-from langchain_anthropic import ChatAnthropic
+from langchain_core.language_models import BaseChatModel
 
 from ai.explorer.schemas import ExplorerResponse
 from ai.response_formatter.constants import RESPONSE_SYSTEM_PROMPT
@@ -13,7 +16,7 @@ from ai.response_formatter.utils import _validate_markdown_structure
 class ResponseFormatter:
 	"""Formats query results into markdown with narrative, tables, and insights."""
 
-	def __init__(self, llm_client: ChatAnthropic):
+	def __init__(self, llm_client: BaseChatModel):
 		self.llm = llm_client
 
 	async def format(
@@ -28,7 +31,16 @@ class ResponseFormatter:
 		Returns:
 			FormattedResponse with markdown answer field
 		"""
-		results_json = json.dumps(explorer_response.raw_results, indent=2)
+		def _default(o):
+			if isinstance(o, Decimal):
+				return float(o)
+			if isinstance(o, (date, datetime)):
+				return o.isoformat()
+			if isinstance(o, UUID):
+				return str(o)
+			raise TypeError(f"Object of type {type(o).__name__} is not JSON serializable")
+
+		results_json = json.dumps(explorer_response.raw_results, indent=2, default=_default)
 
 		user_message = f"""Query Results:
 {results_json}
@@ -36,33 +48,18 @@ class ResponseFormatter:
 Original Question:
 {question}
 
-Generate a concise markdown report with:
-1. Direct answer (1-3 sentences with ₹ figures)
-2. Data section (tables/charts from results)
-3. Insights section (2-4 bullets with 💡/📈/📉/⚠️)"""
+Write a concise answer following the format rules exactly. Start with the key figure in **bold** on its own line."""
 
-		try:
-			response = self.llm.invoke(
-				[
-					{"role": "system", "content": RESPONSE_SYSTEM_PROMPT},
-					{"role": "user", "content": user_message},
-				]
-			)
+		response = await self.llm.ainvoke(
+			[
+				{"role": "system", "content": RESPONSE_SYSTEM_PROMPT},
+				{"role": "user", "content": user_message},
+			]
+		)
 
-			answer = str(response.content).strip()
+		answer = str(response.content).strip()
 
-			if not _validate_markdown_structure(answer):
-				answer = (
-					f"## Results\n\n{question}\n\n"
-					f"**Data**\n\n```json\n{results_json}\n```\n\n"
-					f"**Insights**\n- 💡 Check results above"
-				)
+		if not _validate_markdown_structure(answer):
+			answer = "I couldn't find any matching data for that period or category."
 
-			return FormattedResponse(answer=answer)
-
-		except Exception:
-			fallback = (
-				f"## Results\n\n{question}\n\n"
-				f"**Data**\n\n```json\n{results_json}\n```"
-			)
-			return FormattedResponse(answer=fallback)
+		return FormattedResponse(answer=answer)

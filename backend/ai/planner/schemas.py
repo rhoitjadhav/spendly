@@ -67,3 +67,4 @@ class ExecutionPlan(BaseModel):
 
     queries: list[str] = Field(description="Logical query steps (not SQL), ordered")
     reasoning: str = Field(description="Why this plan answers the question")
+    out_of_scope: bool = Field(default=False, description="True when the question is outside what the data can answer")

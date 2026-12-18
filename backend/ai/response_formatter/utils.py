@@ -92,16 +92,5 @@ def _colorize_html(text: str) -> str:
 
 
 def _validate_markdown_structure(text: str) -> bool:
-	"""Verify markdown has direct answer, data section, ordered correctly."""
-	lower = text.lower()
-
-	# Must have answer section (can be implicit in first paragraph)
-	has_answer = len(text.split("\n")) > 0 and len(text.split("\n")[0]) > 0
-
-	# Should have data section with tables or charts
-	has_data = "|" in text or "```text" in text
-
-	# Should have insights
-	has_insights = "insights" in lower or "💡" in text or "📈" in text or "📉" in text
-
-	return has_answer and has_data and has_insights
+	"""Verify the response has usable content."""
+	return bool(text.strip())

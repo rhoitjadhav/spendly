@@ -1,5 +1,8 @@
 import json
+import logging
 from datetime import datetime
+
+log = logging.getLogger(__name__)
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -18,8 +21,8 @@ from langchain_core.messages import HumanMessage, SystemMessage
 class PlannerAgent(BaseAgent):
     name = "planner"
     system_prompt = PLANNER_SYSTEM_PROMPT
-    model = "anthropic/claude-3.5-sonnet"
-    provider = ModelProvider.OLLAMA
+    model = "openai/gpt-oss-120b"
+    provider = ModelProvider.GROQ
 
     def __init__(self, session: AsyncSession):
         self._llm_client = LLM(
@@ -60,7 +63,7 @@ class PlannerAgent(BaseAgent):
         ]
 
         try:
-            response = self._llm_client.invoke(messages)
+            response = await self._llm_client.ainvoke(messages)
             content = str(response.content)
 
             # Parse JSON response
@@ -78,9 +81,11 @@ class PlannerAgent(BaseAgent):
             return ExecutionPlan(
                 queries=data.get("queries", []),
                 reasoning=data.get("reasoning", ""),
+                out_of_scope=data.get("out_of_scope", False),
             )
 
-        except Exception:
+        except Exception as exc:
+            log.exception("plan() failed: %s", exc)
             return ExecutionPlan(queries=[], reasoning="Failed to generate plan")
 
     async def run(self, payload: ModelQueryRequest) -> ChatResponse:
@@ -90,6 +95,12 @@ class PlannerAgent(BaseAgent):
         try:
             # Step 1: Planner - generate execution plan
             plan = await self.plan(question)
+
+            if plan.out_of_scope:
+                return ChatResponse(
+                    answer="I can only help with your transactions, spending and lendings. Try asking something like 'How much did I spend on food last month?'",
+                    tool_calls=[],
+                )
 
             # Step 2: Explorer - execute queries
             explorer = Explorer()
@@ -113,5 +124,6 @@ class PlannerAgent(BaseAgent):
 
             return ChatResponse(answer=formatted.answer, tool_calls=tool_calls)
 
-        except Exception:
+        except Exception as exc:
+            log.exception("PlannerAgent.run failed: %s", exc)
             return ChatResponse(answer="Failed to process query", tool_calls=[])

@@ -243,7 +243,7 @@ function CopyIcon() { return <Icon size={13} d={<><rect width="14" height="14" x
 function CheckIcon() { return <Icon size={13} d={<path d="M20 6 9 17l-5-5"/>} /> }
 function RetryIcon() { return <Icon size={14} d={<><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></>} /> }
 function DownIcon() { return <Icon size={14} d={<><path d="M12 5v14"/><path d="m19 12-7 7-7-7"/></>} /> }
-function NewChatIcon() { return <Icon size={14} d={<><path d="M12 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.375 2.625a2.121 2.121 0 1 1 3 3L12 15l-4 1 1-4Z"/></>} /> }
+
 function InfoIcon({ size = 13 }: { size?: number }) { return <Icon size={size} d={<><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></>} /> }
 function SearchXIcon() { return <Icon size={13} d={<><path d="m13.5 8.5-5 5"/><path d="m8.5 8.5 5 5"/><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></>} /> }
 function AskIcon({ size = 18 }: { size?: number }) {
@@ -325,7 +325,7 @@ function AsstMsg({ m, compact, onRetry, onSuggest }: { m: AssistantMessage; comp
         {m.refusal && (
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 12 }}>
             {SUGGESTIONS.slice(0, 2).map((s) => (
-              <button key={s} onClick={() => onSuggest(s)} style={{ height: 30, padding: '0 11px', borderRadius: 99, border: `1px solid ${C.border}`, background: C.bg, color: C.t2, fontSize: 12.5, cursor: 'pointer', fontFamily: 'inherit' }}>
+              <button key={s} className="ask-chip" onClick={() => onSuggest(s)} style={{ height: 30, padding: '0 11px', borderRadius: 99, border: `1px solid ${C.border}`, background: C.bg, color: C.t2, fontSize: 12.5, cursor: 'pointer', fontFamily: 'inherit' }}>
                 {s}
               </button>
             ))}
@@ -372,7 +372,7 @@ function EmptyState({ onPick, compact = false }: { onPick: (s: string) => void; 
       </div>
       <div role="list" style={{ display: 'grid', gridTemplateColumns: compact ? '1fr' : 'repeat(2,minmax(0,1fr))', gap: 8, width: '100%', maxWidth: 620 }}>
         {SUGGESTIONS.map((s) => (
-          <button role="listitem" key={s} onClick={() => onPick(s)} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, padding: '12px 14px', borderRadius: 10, border: `1px solid ${C.border}`, background: C.surface, color: C.t2, fontSize: 13.5, textAlign: 'left', cursor: 'pointer', fontFamily: 'inherit', lineHeight: 1.4 }}>
+          <button role="listitem" key={s} className="ask-card" onClick={() => onPick(s)} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, padding: '12px 14px', borderRadius: 10, border: `1px solid ${C.border}`, background: C.surface, color: C.t2, fontSize: 13.5, textAlign: 'left', cursor: 'pointer', fontFamily: 'inherit', lineHeight: 1.4 }}>
             {s}
             <span style={{ color: C.t4, flexShrink: 0, display: 'flex' }}><ChevronIcon /></span>
           </button>
@@ -578,19 +578,5 @@ export function ChatSurface({ compact = false }: { compact?: boolean }) {
 // ── Ask page ──────────────────────────────────────────────────
 
 export default function Ask() {
-  const { messages, reset } = useChat()
-
-  return (
-    <div style={{ display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0 }}>
-      {messages.length > 0 && (
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 10, padding: '8px 24px', borderBottom: `1px solid var(--border-faint)`, flexShrink: 0 }}>
-          <span style={{ fontSize: 12, color: C.t3 }}>Not saved · clears when you refresh</span>
-          <button onClick={reset} style={{ display: 'inline-flex', alignItems: 'center', gap: 7, height: 30, padding: '0 11px', borderRadius: 8, border: `1px solid ${C.border}`, background: C.surface, color: C.t1, fontSize: 13, fontWeight: 500, cursor: 'pointer', fontFamily: 'inherit' }}>
-            <NewChatIcon /> New chat
-          </button>
-        </div>
-      )}
-      <ChatSurface />
-    </div>
-  )
+  return <ChatSurface />
 }
