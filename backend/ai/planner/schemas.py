@@ -4,6 +4,8 @@ from enum import StrEnum
 
 from pydantic import BaseModel, Field
 
+from ai.common.schemas import ChartIntent
+
 IST = timezone(timedelta(hours=5, minutes=30), name="IST")
 
 
@@ -68,3 +70,4 @@ class ExecutionPlan(BaseModel):
     queries: list[str] = Field(description="Logical query steps (not SQL), ordered")
     reasoning: str = Field(description="Why this plan answers the question")
     out_of_scope: bool = Field(default=False, description="True when the question is outside what the data can answer")
+    intent: ChartIntent = Field(default=ChartIntent.NONE, description="Kind of answer the question asks for; selects the chart type")

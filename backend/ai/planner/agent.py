@@ -7,7 +7,7 @@ log = logging.getLogger(__name__)
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from ai.base_agent import BaseAgent
-from ai.common.schemas import ChatResponse, ModelQueryRequest, ToolCall
+from ai.common.schemas import ChartIntent, ChatResponse, ModelQueryRequest, ToolCall
 from ai.core.constants import ModelProvider
 from ai.core.llm import LLM
 from ai.explorer.agent import Explorer
@@ -52,6 +52,14 @@ class PlannerAgent(BaseAgent):
             MONTH_START=month_start.isoformat(),
         )
 
+    @staticmethod
+    def _parse_intent(raw: object) -> ChartIntent:
+        """Map the model's intent string to the enum; unknown values mean no chart."""
+        try:
+            return ChartIntent(str(raw).lower())
+        except ValueError:
+            return ChartIntent.NONE
+
     async def plan(self, question: str) -> ExecutionPlan:
         """Generate execution plan from user question."""
         await self._load_schema()
@@ -82,6 +90,7 @@ class PlannerAgent(BaseAgent):
                 queries=data.get("queries", []),
                 reasoning=data.get("reasoning", ""),
                 out_of_scope=data.get("out_of_scope", False),
+                intent=self._parse_intent(data.get("intent")),
             )
 
         except Exception as exc:
@@ -108,7 +117,7 @@ class PlannerAgent(BaseAgent):
 
             # Step 3: ResponseFormatter - generate narrative
             formatter = ResponseFormatter(self._llm_client)
-            formatted = await formatter.format(question, explorer_response)
+            formatted = await formatter.format(question, explorer_response, plan.intent)
 
             tool_calls = [
                 ToolCall(
@@ -122,7 +131,7 @@ class PlannerAgent(BaseAgent):
                 )
             ]
 
-            return ChatResponse(answer=formatted.answer, tool_calls=tool_calls)
+            return ChatResponse(answer=formatted.answer, tool_calls=tool_calls, charts=formatted.charts)
 
         except Exception as exc:
             log.exception("PlannerAgent.run failed: %s", exc)

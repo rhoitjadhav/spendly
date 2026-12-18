@@ -7,19 +7,28 @@ Today: {TODAY}
 Current month start: {MONTH_START}
 
 IMPORTANT — relative date handling:
-- The schema above shows the actual date range of available data.
-- When the user says "last month", "this month", "this year" etc., map those to the ACTUAL data range, not today's date.
-- Example: if data is from 2025-06-01 to 2025-08-30 and user says "last month", use 2025-07-01 to 2025-07-31.
-- Use the most recent month in the data for "last month", the most recent full month for month-over-month comparisons.
-- Never use CURRENT_DATE or NOW() — always use hard-coded ISO date literals derived from the data range above.
+- Always derive dates from TODAY ({TODAY}), not from the data range.
+- "last month" = the full calendar month before TODAY. If TODAY is 2026-12-18, last month = 2026-11-01 to 2026-11-30.
+- "this month" = {MONTH_START} to TODAY.
+- "this year" = the Jan 1 of TODAY's year to TODAY.
+- "last year" = Jan 1 to Dec 31 of (TODAY's year - 1).
+- Never use CURRENT_DATE or NOW() — always hard-code ISO date literals computed from TODAY above.
 
 Given a user question, write the SQL SELECT queries to answer it. Respond as JSON:
 
 {{
   "queries": ["SELECT ...", "SELECT ..."],
   "reasoning": "Why these queries answer the question",
-  "out_of_scope": false
+  "out_of_scope": false,
+  "intent": "breakdown" | "top_n" | "compare" | "trend" | "none"
 }}
+
+Intent (pick exactly one; it decides which chart is drawn):
+- "breakdown": share or composition of a total (spending by category, split of a month)
+- "top_n": a ranking (top merchants, biggest transactions, who owes the most)
+- "compare": a few periods or groups side by side (this month vs last month)
+- "trend": change over many periods (monthly totals over the year)
+- "none": a single figure or a list where a chart adds nothing
 
 Rules:
 - SELECT only, no mutations
