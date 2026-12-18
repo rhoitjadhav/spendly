@@ -35,3 +35,4 @@ class ChatResponse(BaseModel):
     answer: str
     tool_calls: list[ToolCall] = []
     charts: list[ChartData] = []
+    insights: list[str] = []

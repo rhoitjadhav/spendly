@@ -77,3 +77,26 @@ class TestApplyIntent:
 
     def test_none_intent_drops_charts(self):
         assert apply_intent([self._chart(4)], ChartIntent.NONE) == []
+
+
+class _StubLLM:
+    def __init__(self, content: str):
+        self._content = content
+
+    async def ainvoke(self, _messages):
+        return type("R", (), {"content": self._content})()
+
+
+class TestInsights:
+    @pytest.mark.asyncio
+    async def test_insights_parsed_cleaned_and_capped(self):
+        raw = '{"answer": "**12**", "insights": ["a", " ", "b", "c", "d"], "charts": []}'
+        explorer = ExplorerResponse(raw_results=[[{"n": 12}]], warnings=[], steps_taken=1)
+        result = await ResponseFormatter(_StubLLM(raw)).format("q", explorer)
+        assert result.insights == ["a", "b", "c"]
+
+    @pytest.mark.asyncio
+    async def test_missing_insights_default_empty(self):
+        explorer = ExplorerResponse(raw_results=[[{"n": 1}]], warnings=[], steps_taken=1)
+        result = await ResponseFormatter(_StubLLM('{"answer": "**1**"}')).format("q", explorer)
+        assert result.insights == []

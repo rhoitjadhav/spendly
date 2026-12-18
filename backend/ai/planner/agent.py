@@ -4,18 +4,17 @@ from datetime import datetime
 
 log = logging.getLogger(__name__)
 
-from sqlalchemy.ext.asyncio import AsyncSession
-
 from ai.base_agent import BaseAgent
 from ai.common.schemas import ChartIntent, ChatResponse, ModelQueryRequest, ToolCall
 from ai.core.constants import ModelProvider
 from ai.core.llm import LLM
 from ai.explorer.agent import Explorer
 from ai.planner.constants import PLANNER_SYSTEM_PROMPT
-from ai.planner.schemas import ExecutionPlan, IST
+from ai.planner.schemas import IST, ExecutionPlan
 from ai.planner.utils import format_schema_for_prompt, get_database_schema
 from ai.response_formatter.agent import ResponseFormatter
 from langchain_core.messages import HumanMessage, SystemMessage
+from sqlalchemy.ext.asyncio import AsyncSession
 
 
 class PlannerAgent(BaseAgent):
@@ -131,7 +130,12 @@ class PlannerAgent(BaseAgent):
                 )
             ]
 
-            return ChatResponse(answer=formatted.answer, tool_calls=tool_calls, charts=formatted.charts)
+            return ChatResponse(
+                answer=formatted.answer,
+                tool_calls=tool_calls,
+                charts=formatted.charts,
+                insights=formatted.insights,
+            )
 
         except Exception as exc:
             log.exception("PlannerAgent.run failed: %s", exc)

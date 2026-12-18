@@ -397,13 +397,14 @@ function Insights({ items }: { items: string[] }) {
   )
 }
 
-function ChartAnswer({ text, charts, compact }: { text: string; charts: ChartData[]; compact: boolean }) {
+function ChartAnswer({ text, charts, insights: given, compact }: { text: string; charts: ChartData[]; insights: string[]; compact: boolean }) {
   const [open, setOpen] = useState(false)
   const blocks = parseBlocks(text)
   const lead = blocks.find((b) => b.t === 'lead')
   const paras = blocks.filter((b): b is Extract<MdBlock, { t: 'p' }> => b.t === 'p')
   const tables = blocks.filter((b): b is Extract<MdBlock, { t: 'table' }> => b.t === 'table')
-  const insights = blocks.flatMap((b) => (b.t === 'list' ? b.items : []))
+  // Structured insights win; bullets in the answer are only a fallback.
+  const insights = given.length ? given : blocks.flatMap((b) => (b.t === 'list' ? b.items : []))
 
   // With a headline figure, a short first paragraph is its label; the rest is the caption.
   const label = lead && paras[0] && paras[0].text.length <= 90 ? paras[0] : undefined
@@ -511,7 +512,7 @@ function AsstMsg({ m, compact, onRetry, onSuggest }: { m: AssistantMessage; comp
         )}
         {m.refusal || m.nodata
           ? <AskMarkdown text={m.answer ?? ''} compact={compact} />
-          : <ChartAnswer text={m.answer ?? ''} charts={m.charts ?? []} compact={!!compact} />}
+          : <ChartAnswer text={m.answer ?? ''} charts={m.charts ?? []} insights={m.insights ?? []} compact={!!compact} />}
         {m.refusal && (
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 12 }}>
             {SUGGESTIONS.slice(0, 2).map((s) => (
@@ -684,6 +685,7 @@ export function useChat() {
         answer: res.answer,
         tool_calls: res.tool_calls,
         charts: res.charts ?? [],
+        insights: res.insights ?? [],
         time: now(),
         refusal,
         nodata,
@@ -704,6 +706,7 @@ export function useChat() {
         answer: res.answer,
         tool_calls: res.tool_calls,
         charts: res.charts ?? [],
+        insights: res.insights ?? [],
         time: now(),
       })
     } catch {

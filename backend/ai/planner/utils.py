@@ -53,7 +53,9 @@ def format_schema_for_prompt(schema: dict) -> str:
         lines.append(f"Total transactions: {meta.get('transactions_count', 'unknown')}")
         lines.append("")
 
-    lines.append("IMPORTANT: amounts in `transactions` are ALWAYS positive (expenses only, credits excluded).")
+    lines.append(
+        "IMPORTANT: amounts in `transactions` are ALWAYS positive (expenses only, credits excluded)."
+    )
     lines.append("Use SUM(amount) directly — do NOT filter by sign.")
     lines.append("")
 

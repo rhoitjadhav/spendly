@@ -8,7 +8,11 @@ from uuid import UUID
 
 from ai.common.schemas import ChartData, ChartIntent
 from ai.explorer.schemas import ExplorerResponse
-from ai.response_formatter.constants import RESPONSE_SYSTEM_PROMPT, RESPONSE_USER_PROMPT
+from ai.response_formatter.constants import (
+    INSIGHTS_MAX,
+    RESPONSE_SYSTEM_PROMPT,
+    RESPONSE_USER_PROMPT,
+)
 from ai.response_formatter.schemas import FormattedResponse
 from ai.response_formatter.utils import _validate_markdown_structure, apply_intent
 from langchain_core.language_models import BaseChatModel
@@ -45,7 +49,9 @@ class ResponseFormatter:
             explorer_response.raw_results, indent=2, default=_default
         )
 
-        user_message = RESPONSE_USER_PROMPT.format(results_json=results_json, question=question)
+        user_message = RESPONSE_USER_PROMPT.format(
+            results_json=results_json, question=question
+        )
 
         response = await self.llm.ainvoke(
             [
@@ -64,22 +70,30 @@ class ResponseFormatter:
         try:
             data = json.loads(raw)
             answer = str(data.get("answer", "")).strip()
+            insights = [
+                str(i).strip() for i in data.get("insights", []) if str(i).strip()
+            ][:INSIGHTS_MAX]
             charts_raw = data.get("charts", [])
             charts = []
             for c in charts_raw:
                 try:
                     charts.append(ChartData(**c))
-                except Exception:
+                except Exception as _:
                     pass
-        except Exception:
+
+        except Exception as _:
             log.warning(
                 "ResponseFormatter: failed to parse JSON, falling back to raw text"
             )
             answer = raw
+            insights = []
             charts = []
 
         if not _validate_markdown_structure(answer):
             answer = "I couldn't find any matching data for that period or category."
             charts = []
+            insights = []
 
-        return FormattedResponse(answer=answer, charts=apply_intent(charts, intent))
+        return FormattedResponse(
+            answer=answer, insights=insights, charts=apply_intent(charts, intent)
+        )

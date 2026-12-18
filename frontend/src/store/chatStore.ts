@@ -15,6 +15,7 @@ export interface AssistantMessage {
   answer?: string
   tool_calls?: ToolCall[]
   charts?: ChartData[]
+  insights?: string[]
   time?: string
   refusal?: boolean
   nodata?: boolean

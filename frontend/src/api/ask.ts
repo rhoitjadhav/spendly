@@ -18,6 +18,7 @@ export interface ChatApiResponse {
   answer: string
   tool_calls: ToolCall[]
   charts: ChartData[]
+  insights: string[]
 }
 
 export async function sendMessage(query: string): Promise<ChatApiResponse> {
