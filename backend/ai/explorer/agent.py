@@ -1,15 +1,16 @@
-from sqlalchemy.ext.asyncio import AsyncSession
-
 from ai.explorer.constants import MAX_QUERIES_PER_EXECUTION
 from ai.explorer.schemas import ExplorerResponse
 from ai.planner.schemas import ExecutionPlan
 from ai.tools.run_sql import run_sql
+from sqlalchemy.ext.asyncio import AsyncSession
 
 
 class Explorer:
     """Dumb sequential executor of planned queries."""
 
-    async def explore(self, plan: ExecutionPlan, session: AsyncSession) -> ExplorerResponse:
+    async def explore(
+        self, plan: ExecutionPlan, session: AsyncSession
+    ) -> ExplorerResponse:
         """Execute plan queries sequentially, collect results.
 
         Args:
@@ -26,7 +27,7 @@ class Explorer:
         steps_taken = 0
 
         # Limit queries to prevent abuse
-        queries = plan.queries[: MAX_QUERIES_PER_EXECUTION]
+        queries = plan.queries[:MAX_QUERIES_PER_EXECUTION]
 
         for step in queries:
             steps_taken += 1

@@ -6,13 +6,12 @@ from datetime import date, datetime
 from decimal import Decimal
 from uuid import UUID
 
-from langchain_core.language_models import BaseChatModel
-
 from ai.common.schemas import ChartData, ChartIntent
 from ai.explorer.schemas import ExplorerResponse
-from ai.response_formatter.constants import RESPONSE_SYSTEM_PROMPT
+from ai.response_formatter.constants import RESPONSE_SYSTEM_PROMPT, RESPONSE_USER_PROMPT
 from ai.response_formatter.schemas import FormattedResponse
 from ai.response_formatter.utils import _validate_markdown_structure, apply_intent
+from langchain_core.language_models import BaseChatModel
 
 log = logging.getLogger(__name__)
 
@@ -38,17 +37,15 @@ class ResponseFormatter:
                 return o.isoformat()
             if isinstance(o, UUID):
                 return str(o)
-            raise TypeError(f"Object of type {type(o).__name__} is not JSON serializable")
+            raise TypeError(
+                f"Object of type {type(o).__name__} is not JSON serializable"
+            )
 
-        results_json = json.dumps(explorer_response.raw_results, indent=2, default=_default)
+        results_json = json.dumps(
+            explorer_response.raw_results, indent=2, default=_default
+        )
 
-        user_message = f"""Query Results:
-{results_json}
-
-Original Question:
-{question}
-
-Respond with JSON only — no markdown fences, no extra text. Follow the schema exactly."""
+        user_message = RESPONSE_USER_PROMPT.format(results_json=results_json, question=question)
 
         response = await self.llm.ainvoke(
             [
@@ -75,7 +72,9 @@ Respond with JSON only — no markdown fences, no extra text. Follow the schema 
                 except Exception:
                     pass
         except Exception:
-            log.warning("ResponseFormatter: failed to parse JSON, falling back to raw text")
+            log.warning(
+                "ResponseFormatter: failed to parse JSON, falling back to raw text"
+            )
             answer = raw
             charts = []
 

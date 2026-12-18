@@ -59,3 +59,10 @@ EXAMPLE response for "Top 3 categories?":
 }
 """
 
+RESPONSE_USER_PROMPT = """Query Results:
+{results_json}
+
+Original Question:
+{question}
+
+Respond with JSON only — no markdown fences, no extra text. Follow the schema exactly."""
