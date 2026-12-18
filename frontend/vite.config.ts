@@ -5,8 +5,8 @@ export default defineConfig({
   plugins: [react()],
   server: {
     proxy: {
-      '/api/v1/chat': { target: 'http://ai:8100', changeOrigin: true },
-      '/api': { target: 'http://backend:8000', changeOrigin: true },
+      '/api/v1/chat': { target: process.env.VITE_AI_URL ?? 'http://localhost:8100', changeOrigin: true },
+      '/api': { target: process.env.VITE_API_URL ?? 'http://localhost:8000', changeOrigin: true },
     },
   },
 })

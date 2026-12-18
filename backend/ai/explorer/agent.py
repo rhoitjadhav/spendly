@@ -1,20 +1,13 @@
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from ai.base_agent import BaseAgent
 from ai.explorer.constants import MAX_QUERIES_PER_EXECUTION
 from ai.explorer.schemas import ExplorerResponse
 from ai.planner.schemas import ExecutionPlan
 from ai.tools.run_sql import run_sql
 
 
-class Explorer(BaseAgent):
+class Explorer:
     """Dumb sequential executor of planned queries."""
-
-    name = "explorer"
-    system_prompt = ""
-
-    def __init__(self):
-        pass
 
     async def explore(self, plan: ExecutionPlan, session: AsyncSession) -> ExplorerResponse:
         """Execute plan queries sequentially, collect results.

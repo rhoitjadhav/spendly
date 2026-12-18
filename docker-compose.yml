@@ -31,14 +31,14 @@ services:
     build: ./backend/app
     ports:
       - "8000:8000"
-    env_file: .env.example
+    env_file: .env
     depends_on:
       postgres:
         condition: service_healthy
       redis:
         condition: service_healthy
     volumes:
-      - ./backend/app:/app
+      - ./backend:/app
     command: uvicorn main:app --host 0.0.0.0 --port 8000 --reload
     healthcheck:
       test: [ "CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')" ]
@@ -61,15 +61,15 @@ services:
 
   ai:
     build: backend/ai
-    env_file: .env.example
+    env_file: .env
     ports:
       - "8100:8100"
     depends_on:
       postgres:
         condition: service_healthy
     volumes:
-      - ./backend/ai:/app
-    command: uvicorn main:app --host 0.0.0.0 --port 8100 --reload
+      - ./backend:/app
+    command: uvicorn ai.main:app --host 0.0.0.0 --port 8100 --reload
     healthcheck:
       test: [ "CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8100/health')" ]
       interval: 60s

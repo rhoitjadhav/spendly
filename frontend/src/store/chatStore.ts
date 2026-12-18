@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import type { ToolCall } from '../api/ask'
+import type { ChartData, ToolCall } from '../api/ask'
 
 export interface UserMessage {
   id: string
@@ -14,6 +14,7 @@ export interface AssistantMessage {
   status: 'thinking' | 'done' | 'error'
   answer?: string
   tool_calls?: ToolCall[]
+  charts?: ChartData[]
   time?: string
   refusal?: boolean
   nodata?: boolean

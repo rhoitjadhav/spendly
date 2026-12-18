@@ -6,9 +6,18 @@ export interface ToolCall {
   error?: string | null
 }
 
+export interface ChartData {
+  type: 'bar' | 'column' | 'line' | 'area' | 'donut'
+  title: string
+  labels: string[]
+  values: number[]
+  unit: string
+}
+
 export interface ChatApiResponse {
   answer: string
   tool_calls: ToolCall[]
+  charts: ChartData[]
 }
 
 export async function sendMessage(query: string): Promise<ChatApiResponse> {

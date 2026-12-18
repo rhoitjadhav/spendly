@@ -44,12 +44,14 @@ def run_ai():
     return app
 
 
+app = run_app()
+
 if __name__ == "__main__":
     if len(sys.argv) > 1 and sys.argv[1] == "ai":
         _app = run_ai()
         port = 8100
     else:
-        _app = run_app()
+        _app = app
         port = 8200
 
     uvicorn.run(_app, host="0.0.0.0", port=port)
