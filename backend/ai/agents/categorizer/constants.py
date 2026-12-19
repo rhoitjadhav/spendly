@@ -346,5 +346,6 @@ SYSTEM_PROMPT = (
     "You categorize a single UPI transaction.\n"
     "The note says what was bought and is the strongest signal; the payee is often "
     "just a person's name or a shop name.\n"
-    "Pick the one best category. Use Uncategorized only when nothing fits."
+    "Pick the one best category. Use Uncategorized only when nothing fits.\n\n"
+    "Categories: " + ", ".join(f'"{c}"' for c in CATEGORIES)
 )
