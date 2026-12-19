@@ -1,38 +1,79 @@
-import pytest
-from app.services.categorizer import categorize
+"""Tests for CategorizerAgent."""
+
+from types import SimpleNamespace
+
+from ai.agents.categorizer.agent import CategorizerAgent
+from ai.agents.categorizer.constants import CATEGORIES, SYSTEM_PROMPT
+from ai.agents.categorizer.schemas import (
+    CategorizeBatchInput,
+    CategorizeBatchOutput,
+    TransactionItem,
+)
+from ai.base_agent import BaseAgent
 
 
-def test_swiggy_is_food():
-    assert categorize("Payment to Swiggy Foods") == "Food & Dining"
+class FakeLLM:
+    """Stands in for the structured-output chain; returns a scripted result."""
+
+    def __init__(self, categories: list[str]):
+        self._categories = categories
+        self.messages: list = []
+
+    async def ainvoke(self, messages):
+        self.messages = messages
+        return CategorizeBatchOutput(categories=self._categories)
 
 
-def test_zomato_is_food():
-    assert categorize("ZOMATO ORDER 12345") == "Food & Dining"
+def make_agent(monkeypatch, categories: list[str]) -> tuple[CategorizerAgent, FakeLLM]:
+    llm = FakeLLM(categories)
+    monkeypatch.setattr(
+        "ai.agents.categorizer.agent.LLM",
+        lambda *a, **k: SimpleNamespace(with_structured_output=lambda _model: llm),
+    )
+    return CategorizerAgent(), llm
 
 
-def test_ola_is_transport():
-    assert categorize("Ola Cabs ride payment") == "Transport"
+def batch(*items: tuple[str, str | None]) -> CategorizeBatchInput:
+    return CategorizeBatchInput(
+        transactions=[TransactionItem(description=d, note=n) for d, n in items]
+    )
 
 
-def test_amazon_is_shopping():
-    assert categorize("Amazon.in purchase") == "Shopping"
+class TestCategorizerAgent:
+    def test_is_a_base_agent(self, monkeypatch):
+        agent, _ = make_agent(monkeypatch, [])
+        assert isinstance(agent, BaseAgent)
+        assert agent.name == "categorizer"
+        assert agent.system_prompt == SYSTEM_PROMPT
+
+    async def test_empty_input_skips_llm(self, monkeypatch):
+        agent, llm = make_agent(monkeypatch, ["Food & Dining"])
+        result = await agent.run(batch())
+        assert result.categories == []
+        assert llm.messages == []
+
+    async def test_returns_categories_in_order(self, monkeypatch):
+        agent, _ = make_agent(monkeypatch, ["Food & Dining", "Transport"])
+        result = await agent.run(batch(("Swiggy", None), ("Ola", None)))
+        assert result.categories == ["Food & Dining", "Transport"]
+
+    async def test_unknown_category_becomes_uncategorized(self, monkeypatch):
+        agent, _ = make_agent(monkeypatch, ["Food & Dining", "Made Up"])
+        result = await agent.run(batch(("Swiggy", None), ("XYZ", None)))
+        assert result.categories == ["Food & Dining", "Uncategorized"]
+
+    async def test_wrong_length_reply_gives_all_uncategorized(self, monkeypatch):
+        agent, _ = make_agent(monkeypatch, ["Food & Dining"])
+        result = await agent.run(batch(("Swiggy", None), ("Ola", None)))
+        assert result.categories == ["Uncategorized", "Uncategorized"]
+
+    async def test_prompt_numbers_transactions_and_includes_notes(self, monkeypatch):
+        agent, llm = make_agent(monkeypatch, ["Food & Dining", "Transport"])
+        await agent.run(batch(("Swiggy", "dinner"), ("Ola", None)))
+        system, human = llm.messages
+        assert system.content == SYSTEM_PROMPT
+        assert human.content == "1. Swiggy | dinner\n2. Ola"
 
 
-def test_netflix_is_entertainment():
-    assert categorize("NETFLIX SUBSCRIPTION") == "Entertainment"
-
-
-def test_jio_is_utilities():
-    assert categorize("Jio recharge 299") == "Utilities"
-
-
-def test_unknown_is_uncategorized():
-    assert categorize("Random merchant XYZ") == "Uncategorized"
-
-
-def test_case_insensitive():
-    assert categorize("SWIGGY PAYMENT") == "Food & Dining"
-
-
-def test_empty_string():
-    assert categorize("") == "Uncategorized"
+def test_uncategorized_is_a_valid_category():
+    assert "Uncategorized" in CATEGORIES
