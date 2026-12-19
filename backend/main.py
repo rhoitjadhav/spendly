@@ -31,6 +31,10 @@ def run_app():
     app.include_router(export_router)
     app.include_router(lendings_router)
 
+    @app.get("/health")
+    async def health() -> dict:
+        return {"status": "ok"}
+
     return app
 
 
