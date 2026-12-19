@@ -1,4 +1,3 @@
-import json
 import logging
 
 from ai.agents.categorizer.constants import CATEGORIES, SYSTEM_PROMPT
@@ -17,7 +16,9 @@ class CategorizerAgent(BaseAgent):
 
     def __init__(self) -> None:
         self._logger = logging.getLogger("uvicorn.error")
-        self._llm = LLM(self.model, self.provider, temperature=0.0).get_llm_client()
+        self._llm = LLM(
+            self.model, self.provider, temperature=0.0
+        ).with_structured_output(CategorizeBatchOutput)
 
     async def run(self, content: CategorizeBatchInput) -> CategorizeBatchOutput:
         transactions = content.transactions
@@ -31,23 +32,25 @@ class CategorizerAgent(BaseAgent):
                 line += f" | {t.note}"
             lines.append(line)
 
-        response = await self._llm.ainvoke(
+        result: CategorizeBatchOutput = await self._llm.ainvoke(
             [
                 SystemMessage(content=self.system_prompt),
                 HumanMessage(content="\n".join(lines)),
             ]
         )
 
-        try:
-            cats = json.loads(str(response.content).strip())
-            if isinstance(cats, list) and len(cats) == len(transactions):
-                return CategorizeBatchOutput(
-                    categories=[c if c in CATEGORIES else "Uncategorized" for c in cats]
-                )
-        except Exception:
-            pass
+        if len(result.categories) != len(transactions):
+            self._logger.warning(
+                "CategorizerAgent: expected %d categories, got %d; returning Uncategorized for all",
+                len(transactions),
+                len(result.categories),
+            )
+            return CategorizeBatchOutput(
+                categories=["Uncategorized"] * len(transactions)
+            )
 
-        self._logger.warning(
-            "CategorizerAgent: failed to parse response, returning Uncategorized for all"
+        return CategorizeBatchOutput(
+            categories=[
+                c if c in CATEGORIES else "Uncategorized" for c in result.categories
+            ]
         )
-        return CategorizeBatchOutput(categories=["Uncategorized"] * len(transactions))
