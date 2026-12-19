@@ -11,7 +11,7 @@ from langchain_core.messages import HumanMessage, SystemMessage
 log = logging.getLogger(__name__)
 
 
-class CategorizerAgent(BaseAgent[CategorizeBatchInput, CategorizeBatchOutput]):
+class CategorizerAgent(BaseAgent):
     name = "categorizer"
     system_prompt = SYSTEM_PROMPT
     model = "mistral"
