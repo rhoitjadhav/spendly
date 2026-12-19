@@ -25,6 +25,4 @@ class Categories(StrEnum):
         return [c.value for c in cls]
 
 
-DEFAULT_AI_SERVICE_URL = "http://localhost:8100"
-DEFAULT_AI_SERVICE_TIMEOUT = 60.0
 AI_CATEGORIZE_PATH = "/api/v1/categorize"

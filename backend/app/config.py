@@ -1,6 +1,4 @@
 import os
 
-from app.services.constants import DEFAULT_AI_SERVICE_TIMEOUT, DEFAULT_AI_SERVICE_URL
-
-AI_SERVICE_URL = os.getenv("AI_SERVICE_URL", DEFAULT_AI_SERVICE_URL)
-AI_SERVICE_TIMEOUT = float(os.getenv("AI_SERVICE_TIMEOUT", DEFAULT_AI_SERVICE_TIMEOUT))
+AI_SERVICE_URL = os.getenv("AI_SERVICE_URL", "http://localhost:8100")
+AI_SERVICE_TIMEOUT = float(os.getenv("AI_SERVICE_TIMEOUT", "60"))
