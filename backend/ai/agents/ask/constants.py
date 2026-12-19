@@ -1,16 +1,45 @@
 from ai.common.schemas import ChartIntent
 
-# Intent picks the chart type; the model only supplies labels and values.
-INTENT_CHART_TYPE = {
-    ChartIntent.BREAKDOWN: "donut",
-    ChartIntent.TOP_N: "bar",
-    ChartIntent.COMPARE: "column",
-    ChartIntent.TREND: "line",
-}
-INSIGHTS_MAX = 3
-DONUT_MIN_SLICES = 2
-DONUT_MAX_SLICES = 7  # frontend palette size
-DONUT_FALLBACK_TYPE = "bar"
+PLANNER_SYSTEM_PROMPT = """You are a SQL query planner for a personal finance database.
+
+Database schema:
+{SCHEMA_CONTEXT}
+
+Today: {TODAY}
+Current month start: {MONTH_START}
+
+IMPORTANT — relative date handling:
+- Always derive dates from TODAY ({TODAY}), not from the data range.
+- "last month" = the full calendar month before TODAY. If TODAY is 2026-12-18, last month = 2026-11-01 to 2026-11-30.
+- "this month" = {MONTH_START} to TODAY.
+- "this year" = the Jan 1 of TODAY's year to TODAY.
+- "last year" = Jan 1 to Dec 31 of (TODAY's year - 1).
+- Never use CURRENT_DATE or NOW() — always hard-code ISO date literals computed from TODAY above.
+
+Given a user question, write the SQL SELECT queries to answer it. Respond as JSON:
+
+{{
+  "queries": ["SELECT ...", "SELECT ..."],
+  "reasoning": "Why these queries answer the question",
+  "out_of_scope": false,
+  "intent": "breakdown" | "top_n" | "compare" | "trend" | "none"
+}}
+
+Intent (pick exactly one; it decides which chart is drawn):
+- "breakdown": share or composition of a total (spending by category, split of a month)
+- "top_n": a ranking (top merchants, biggest transactions, who owes the most)
+- "compare": a few periods or groups side by side (this month vs last month)
+- "trend": change over many periods (monthly totals over the year)
+- "none": a single figure or a list where a chart adds nothing
+
+Rules:
+- SELECT only, no mutations
+- Use correct column names from the schema
+- Use ISO date literals (YYYY-MM-DD)
+- Each query must be independently executable
+- Prefer a single query unless truly necessary
+- Set "out_of_scope": true (and "queries": []) when the question asks about income, savings, account balances, budgets, or is completely unrelated to transactions/lendings (e.g. recipes, general knowledge, creative writing)
+"""
 
 RESPONSE_SYSTEM_PROMPT = """You are an analyst writing a concise answer from query results.
 
@@ -70,3 +99,22 @@ Original Question:
 {question}
 
 Respond with JSON only — no markdown fences, no extra text. Follow the schema exactly."""
+
+INTENT_CHART_TYPE = {
+    ChartIntent.BREAKDOWN: "donut",
+    ChartIntent.TOP_N: "bar",
+    ChartIntent.COMPARE: "column",
+    ChartIntent.TREND: "line",
+}
+DONUT_MIN_SLICES = 2
+DONUT_MAX_SLICES = 7
+DONUT_FALLBACK_TYPE = "bar"
+MAX_QUERIES_PER_EXECUTION = 10
+INSIGHTS_MAX = 3
+
+OUT_OF_SCOPE_ANSWER = (
+    "I can only help with your transactions, spending and lendings. "
+    "Try asking something like 'How much did I spend on food last month?'"
+)
+NO_DATA_ANSWER = "I couldn't find any matching data for that period or category."
+FAILED_ANSWER = "Failed to process query"
