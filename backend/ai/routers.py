@@ -18,6 +18,4 @@ async def chat(
 
 @router.post("/categorize", response_model=CategorizeBatchOutput)
 async def categorize(payload: CategorizeBatchInput) -> CategorizeBatchOutput:
-    tuples = [(t.description, t.note) for t in payload.transactions]
-    categories = await CategorizerAgent().categorize_batch(tuples)
-    return CategorizeBatchOutput(categories=categories)
+    return await CategorizerAgent().run(payload)

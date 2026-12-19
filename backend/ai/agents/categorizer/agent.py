@@ -2,6 +2,8 @@ import json
 import logging
 
 from ai.agents.categorizer.constants import CATEGORIES, SYSTEM_PROMPT
+from ai.agents.categorizer.schemas import CategorizeBatchInput, CategorizeBatchOutput
+from ai.base_agent import BaseAgent
 from ai.core.constants import ModelProvider
 from ai.core.llm import LLM
 from langchain_core.messages import HumanMessage, SystemMessage
@@ -9,15 +11,20 @@ from langchain_core.messages import HumanMessage, SystemMessage
 log = logging.getLogger(__name__)
 
 
-class CategorizerAgent:
+class CategorizerAgent(BaseAgent[CategorizeBatchInput, CategorizeBatchOutput]):
     name = "categorizer"
+    system_prompt = SYSTEM_PROMPT
     model = "mistral"
     provider = ModelProvider.OLLAMA
 
     def __init__(self) -> None:
         self._llm = LLM(self.model, self.provider, temperature=0.0).get_llm_client()
 
-    async def categorize_batch(
+    async def run(self, content: CategorizeBatchInput) -> CategorizeBatchOutput:
+        transactions = [(t.description, t.note) for t in content.transactions]
+        return CategorizeBatchOutput(categories=await self._categorize(transactions))
+
+    async def _categorize(
         self, transactions: list[tuple[str, str | None]]
     ) -> list[str]:
         if not transactions:
@@ -34,7 +41,7 @@ class CategorizerAgent:
 
         response = await self._llm.ainvoke(
             [
-                SystemMessage(content=SYSTEM_PROMPT),
+                SystemMessage(content=self.system_prompt),
                 HumanMessage(content=user_prompt),
             ]
         )
