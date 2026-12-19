@@ -10,7 +10,7 @@ from app.db.session import AsyncSessionLocal
 from app.models.transaction import Transaction
 from app.models.upload_job import UploadJob
 from app.parsers.detector import detect_parser
-from app.services.categorizer import categorize_batch
+from app.services.ai_client import ai_client
 from app.services.filters import should_include
 
 
@@ -44,7 +44,7 @@ async def process_pdf(ctx: dict, job_id: str, file_bytes: bytes) -> None:
             ]
 
             # Batch categorize in one API call
-            categories = await categorize_batch(
+            categories = await ai_client.categorize_batch(
                 [(raw.description, raw.note) for raw in filtered]
             )
 

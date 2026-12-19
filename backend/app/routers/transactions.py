@@ -1,4 +1,3 @@
-import asyncio
 import uuid
 from datetime import date
 
@@ -10,9 +9,7 @@ from app.db.session import get_session
 from app.models.transaction import Transaction
 from app.schemas.transaction import BulkDeleteRequest, TransactionCreate, TransactionListResponse, TransactionResponse, TransactionUpdate
 from app.workers.pdf_worker import _extract_merchant
-from app.services.categorizer import categorize_batch
-
-_RECATEGORIZE_BATCH = 25
+from app.services.ai_client import ai_client
 
 router = APIRouter(prefix="/api/v1", tags=["Transactions"])
 
@@ -78,7 +75,7 @@ async def create_transaction(
 ) -> TransactionResponse:
     category = payload.category
     if not category:
-        results = await categorize_batch([(payload.description, payload.note)])
+        results = await ai_client.categorize_batch([(payload.description, payload.note)])
         category = results[0]
 
     txn = Transaction(
@@ -164,15 +161,11 @@ async def recategorize_transactions(
     result = await session.execute(query)
     rows = result.all()
 
-    for i in range(0, len(rows), _RECATEGORIZE_BATCH):
-        if i > 0:
-            await asyncio.sleep(2)  # avoid Groq token-per-minute rate limit
-        batch = rows[i : i + _RECATEGORIZE_BATCH]
-        categories = await categorize_batch([(r.description, r.note) for r in batch])
-        for row, cat in zip(batch, categories):
-            await session.execute(
-                update(Transaction).where(Transaction.id == row.id).values(category=cat)
-            )
-        await session.commit()
+    categories = await ai_client.categorize_batch([(r.description, r.note) for r in rows])
+    for row, cat in zip(rows, categories):
+        await session.execute(
+            update(Transaction).where(Transaction.id == row.id).values(category=cat)
+        )
+    await session.commit()
 
     return {"updated": len(rows)}
