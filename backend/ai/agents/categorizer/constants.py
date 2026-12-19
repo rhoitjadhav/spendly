@@ -339,8 +339,12 @@ CATEGORY_RULES: dict[str, list[str]] = {
     ],
 }
 
+CATEGORIZE_CONCURRENCY = 4
+PAYEE_PREFIX_RE = r"^(paid to|payment to|received from)\s+"
+
 SYSTEM_PROMPT = (
-    "Categorize UPI transactions.\n"
-    "Return exactly one category per transaction, in the same order as the input.\n\n"
-    "Categories: " + ", ".join(f'"{c}"' for c in CATEGORIES) + "\n"
+    "You categorize a single UPI transaction.\n"
+    "The note says what was bought and is the strongest signal; the payee is often "
+    "just a person's name or a shop name.\n"
+    "Pick the one best category. Use Uncategorized only when nothing fits."
 )
