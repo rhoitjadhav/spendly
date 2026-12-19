@@ -6,12 +6,15 @@ from decimal import Decimal
 from arq.connections import RedisSettings
 from sqlalchemy import select
 
+from app.config import AI_SERVICE_TIMEOUT, AI_SERVICE_URL
 from app.db.session import AsyncSessionLocal
 from app.models.transaction import Transaction
 from app.models.upload_job import UploadJob
 from app.parsers.detector import detect_parser
-from app.services.ai_client import ai_client
+from app.services.ai_client import AIClient
 from app.services.filters import should_include
+
+ai_client = AIClient(AI_SERVICE_URL, AI_SERVICE_TIMEOUT)
 
 
 def _compute_fingerprint(date: object, description: str, amount: Decimal, account: str) -> str:

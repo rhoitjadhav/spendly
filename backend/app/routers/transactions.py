@@ -5,11 +5,14 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy import delete as sql_delete, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.config import AI_SERVICE_TIMEOUT, AI_SERVICE_URL
 from app.db.session import get_session
 from app.models.transaction import Transaction
 from app.schemas.transaction import BulkDeleteRequest, TransactionCreate, TransactionListResponse, TransactionResponse, TransactionUpdate
+from app.services.ai_client import AIClient
 from app.workers.pdf_worker import _extract_merchant
-from app.services.ai_client import ai_client
+
+ai_client = AIClient(AI_SERVICE_URL, AI_SERVICE_TIMEOUT)
 
 router = APIRouter(prefix="/api/v1", tags=["Transactions"])
 
