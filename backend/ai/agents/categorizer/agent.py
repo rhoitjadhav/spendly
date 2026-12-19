@@ -8,8 +8,6 @@ from ai.core.constants import ModelProvider
 from ai.core.llm import LLM
 from langchain_core.messages import HumanMessage, SystemMessage
 
-log = logging.getLogger(__name__)
-
 
 class CategorizerAgent(BaseAgent):
     name = "categorizer"
@@ -18,6 +16,7 @@ class CategorizerAgent(BaseAgent):
     provider = ModelProvider.OLLAMA
 
     def __init__(self) -> None:
+        self._logger = logging.getLogger("uvicorn.error")
         self._llm = LLM(self.model, self.provider, temperature=0.0).get_llm_client()
 
     async def run(self, content: CategorizeBatchInput) -> CategorizeBatchOutput:
@@ -53,7 +52,7 @@ class CategorizerAgent(BaseAgent):
         except Exception:
             pass
 
-        log.warning(
+        self._logger.warning(
             "CategorizerAgent: failed to parse response, returning Uncategorized for all"
         )
         return ["Uncategorized"] * len(transactions)
