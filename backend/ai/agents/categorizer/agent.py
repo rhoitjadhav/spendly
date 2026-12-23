@@ -23,7 +23,7 @@ from langchain_core.messages import HumanMessage, SystemMessage
 class CategorizerAgent(BaseAgent):
     name = "categorizer"
     system_prompt = SYSTEM_PROMPT
-    model = "mistral:7b"
+    model = "llama3.2:3b"
     provider = ModelProvider.OLLAMA
 
     def __init__(self) -> None:
