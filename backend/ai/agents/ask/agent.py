@@ -43,8 +43,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 class AskAgent(BaseAgent):
     name = "ask"
     system_prompt = PLANNER_SYSTEM_PROMPT
-    model = "llama3.1"
-    provider = ModelProvider.OLLAMA
+    model = "deepseek/deepseek-v4-flash"
+    provider = ModelProvider.OPENROUTER
 
     def __init__(self, session: AsyncSession):
         self._logger = logging.getLogger("uvicorn.error")
