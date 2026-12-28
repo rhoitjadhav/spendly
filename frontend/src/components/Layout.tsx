@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link, Outlet, useLocation } from 'react-router-dom'
-import { Moon, Sun, Users } from 'lucide-react'
+import { CalendarDays, Moon, Repeat, Sun, Users } from 'lucide-react'
 import { C } from '../lib/theme'
 import { useThemeStore } from '../store/themeStore'
 import { useChatStore } from '../store/chatStore'
@@ -43,6 +43,16 @@ const nav = [
     to: '/lendings',
     label: 'Lendings',
     icon: <Users size={17} />,
+  },
+  {
+    to: '/recurring',
+    label: 'Recurring',
+    icon: <Repeat size={17} />,
+  },
+  {
+    to: '/digest',
+    label: 'Digest',
+    icon: <CalendarDays size={17} />,
   },
   {
     to: '/documents',

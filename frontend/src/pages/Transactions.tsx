@@ -4,6 +4,7 @@ import { Download, X } from 'lucide-react'
 import { buildExportUrl } from '../api/documents'
 import { createTransaction, fetchTransactions } from '../api/transactions'
 import FilterBar from '../components/FilterBar'
+import ReviewQueuePreview from '../components/ReviewQueuePreview'
 import TransactionTable from '../components/TransactionTable'
 import { CAT_COLORS } from '../components/TransactionTable'
 import { useFilterParams } from '../store/filterStore'
@@ -22,6 +23,7 @@ export default function Transactions() {
     queryFn: () => fetchTransactions({ ...filters, limit: 50, offset: 0 }),
   })
   const [drawerOpen, setDrawerOpen] = useState(false)
+  const [tab, setTab] = useState<'all' | 'review'>('all')
   const [form, setForm] = useState(blank())
   const [err, setErr] = useState('')
 
@@ -76,8 +78,18 @@ export default function Transactions() {
         </a>
       </div>
 
-      <FilterBar />
-      <TransactionTable />
+      <div role="tablist" style={{ display: 'inline-flex', padding: 3, borderRadius: 9, background: C.inputBg, border: `1px solid ${C.border}`, marginBottom: 16 }}>
+        {([['all', 'All'], ['review', 'Needs review']] as const).map(([id, label]) => (
+          <button key={id} role="tab" aria-selected={tab === id} onClick={() => setTab(id)} style={{ height: 26, padding: '0 11px', borderRadius: 7, border: 'none', background: tab === id ? C.surface : 'transparent', color: tab === id ? C.t1 : C.t3, fontSize: 12.5, fontWeight: 500, cursor: 'pointer', fontFamily: 'inherit' }}>{label}</button>
+        ))}
+      </div>
+
+      {tab === 'review' ? <ReviewQueuePreview /> : (
+        <>
+          <FilterBar />
+          <TransactionTable />
+        </>
+      )}
 
       {/* FAB */}
       <button
