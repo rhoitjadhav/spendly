@@ -1,6 +1,6 @@
 import type { CSSProperties } from 'react'
-import { Sparkles } from 'lucide-react'
-import { C, MONO } from '../lib/theme'
+import { C } from '../lib/theme'
+import { MONO } from '../lib/theme'
 
 export const OK = '#4ade80'
 export const WARN = '#fbbf24'
@@ -13,20 +13,26 @@ export const thStyle = (align: 'left' | 'right' = 'left'): CSSProperties => ({
   textTransform: 'uppercase', color: C.t3, background: C.inputBg, borderBottom: `1px solid ${C.border}`,
 })
 
+const COMING_SOON = 'Coming soon'
+
 export const btn: CSSProperties = {
   display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 6, height: 32, padding: '0 12px',
   borderRadius: 8, fontSize: 13, fontWeight: 500, fontFamily: 'inherit', border: `1px solid ${C.border}`,
-  background: C.surface, color: C.t1, cursor: 'not-allowed', opacity: 0.55,
+  background: C.surface, color: C.t1, cursor: 'default',
 }
 export const btnPrimary: CSSProperties = { ...btn, border: 'none', background: C.accent, color: '#fff' }
 export const btnGhost: CSSProperties = { ...btn, border: 'none', background: 'transparent', color: C.t3 }
 
-export function ComingSoon({ feature }: { feature: string }) {
+// Buttons in the previews look like the design but do nothing yet.
+export function Soon({ style, children, ...rest }: React.ButtonHTMLAttributes<HTMLButtonElement>) {
+  return <button type="button" title={COMING_SOON} aria-disabled="true" onClick={e => e.preventDefault()} style={style} {...rest}>{children}</button>
+}
+
+export function ComingSoon() {
   return (
-    <div role="status" style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 14px', marginBottom: 16, borderRadius: 10, background: C.accentSub, border: `1px solid ${C.accentBdr}`, fontSize: 13, color: C.t2 }}>
-      <Sparkles size={15} style={{ color: C.accentL, flexShrink: 0 }} />
-      <span><strong style={{ color: C.t1, fontWeight: 600 }}>{feature} is coming soon.</strong> This is a preview with sample data, so nothing here is saved or changed yet.</span>
-    </div>
+    <span role="status" style={{ display: 'inline-flex', alignItems: 'center', height: 24, padding: '0 9px', borderRadius: 99, background: C.accentSub, border: `1px solid ${C.accentBdr}`, color: C.accentL, fontSize: 11.5, fontWeight: 600, letterSpacing: '.02em', whiteSpace: 'nowrap' }}>
+      {COMING_SOON} · sample data
+    </span>
   )
 }
 
@@ -41,11 +47,11 @@ export function Confidence({ value }: { value: number | null }) {
   )
 }
 
-export function Segment({ items, active }: { items: string[]; active: string }) {
+export function Segment({ items, active, onChange }: { items: string[]; active: string; onChange?: (item: string) => void }) {
   return (
-    <div style={{ display: 'inline-flex', padding: 3, borderRadius: 9, background: C.inputBg, border: `1px solid ${C.border}` }}>
+    <div role="tablist" style={{ display: 'inline-flex', padding: 3, borderRadius: 9, background: C.inputBg, border: `1px solid ${C.border}` }}>
       {items.map(it => (
-        <span key={it} aria-current={it === active} style={{ height: 26, padding: '0 11px', borderRadius: 7, display: 'inline-flex', alignItems: 'center', background: it === active ? C.surface : 'transparent', color: it === active ? C.t1 : C.t3, fontSize: 12.5, fontWeight: 500 }}>{it}</span>
+        <button key={it} role="tab" aria-selected={it === active} onClick={() => onChange?.(it)} style={{ height: 26, padding: '0 11px', borderRadius: 7, border: 'none', background: it === active ? C.surface : 'transparent', color: it === active ? C.t1 : C.t3, fontSize: 12.5, fontWeight: 500, cursor: 'pointer', fontFamily: 'inherit' }}>{it}</button>
       ))}
     </div>
   )

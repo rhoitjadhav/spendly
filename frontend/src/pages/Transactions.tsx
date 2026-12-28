@@ -3,7 +3,9 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Download, X } from 'lucide-react'
 import { buildExportUrl } from '../api/documents'
 import { createTransaction, fetchTransactions } from '../api/transactions'
+import { ComingSoon, Segment } from '../components/ComingSoon'
 import FilterBar from '../components/FilterBar'
+import HeaderSlot from '../components/HeaderSlot'
 import ReviewQueuePreview from '../components/ReviewQueuePreview'
 import TransactionTable from '../components/TransactionTable'
 import { CAT_COLORS } from '../components/TransactionTable'
@@ -12,6 +14,8 @@ import { formatCurrency } from '../lib/utils'
 import { C, inp, MONO } from '../lib/theme'
 
 const CATEGORIES = ['Food & Dining','Transport','Groceries','Shopping','Entertainment','Subscriptions','Health','Recharge','Bill','Rent','Family','Household','Social Life','Lending','Education','Finance','Uncategorized']
+const TABS = ['All', 'Needs review · 23']
+const REVIEW = TABS[1]
 const today = () => new Date().toISOString().slice(0, 10)
 const blank = () => ({ date: today(), description: '', amount: '', category: 'Food & Dining', note: '' })
 
@@ -23,7 +27,7 @@ export default function Transactions() {
     queryFn: () => fetchTransactions({ ...filters, limit: 50, offset: 0 }),
   })
   const [drawerOpen, setDrawerOpen] = useState(false)
-  const [tab, setTab] = useState<'all' | 'review'>('all')
+  const [tab, setTab] = useState(TABS[0])
   const [form, setForm] = useState(blank())
   const [err, setErr] = useState('')
 
@@ -60,7 +64,7 @@ export default function Transactions() {
   return (
     <div style={{ position: 'relative' }}>
       {/* Page header */}
-      <div className="mob-stack" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16, gap: 10 }}>
+      {tab !== REVIEW && <div className="mob-stack" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16, gap: 10 }}>
         <div>
           <h2 style={{ fontSize: 14, fontWeight: 600, color: C.t1, margin: 0 }}>All Transactions</h2>
           {summary && (
@@ -76,15 +80,14 @@ export default function Transactions() {
         >
           <Download size={14} /> Export CSV
         </a>
-      </div>
+      </div>}
 
-      <div role="tablist" style={{ display: 'inline-flex', padding: 3, borderRadius: 9, background: C.inputBg, border: `1px solid ${C.border}`, marginBottom: 16 }}>
-        {([['all', 'All'], ['review', 'Needs review']] as const).map(([id, label]) => (
-          <button key={id} role="tab" aria-selected={tab === id} onClick={() => setTab(id)} style={{ height: 26, padding: '0 11px', borderRadius: 7, border: 'none', background: tab === id ? C.surface : 'transparent', color: tab === id ? C.t1 : C.t3, fontSize: 12.5, fontWeight: 500, cursor: 'pointer', fontFamily: 'inherit' }}>{label}</button>
-        ))}
-      </div>
+      <HeaderSlot>
+        {tab === REVIEW && <ComingSoon />}
+        <Segment items={TABS} active={tab} onChange={setTab} />
+      </HeaderSlot>
 
-      {tab === 'review' ? <ReviewQueuePreview /> : (
+      {tab === REVIEW ? <ReviewQueuePreview /> : (
         <>
           <FilterBar />
           <TransactionTable />
@@ -92,7 +95,7 @@ export default function Transactions() {
       )}
 
       {/* FAB */}
-      <button
+      {tab !== REVIEW && <button
         onClick={() => setDrawerOpen(true)}
         className="txn-fab"
         style={{ position: 'fixed', bottom: 28, right: 28, width: 52, height: 52, borderRadius: '50%', border: 'none', background: C.grad, color: '#fff', cursor: 'pointer', boxShadow: '0 4px 20px rgba(8,145,178,0.35)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 9997, transition: 'transform .15s, box-shadow .15s' }}
@@ -103,7 +106,7 @@ export default function Transactions() {
         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
           <line x1="12" y1="5" x2="12" y2="19" /><line x1="5" y1="12" x2="19" y2="12" />
         </svg>
-      </button>
+      </button>}
 
       {/* Drawer */}
       {drawerOpen && (

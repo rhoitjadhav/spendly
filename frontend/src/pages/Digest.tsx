@@ -1,12 +1,13 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { C, card, MONO } from '../lib/theme'
-import { btn, btnGhost, btnPrimary, capStyle, ComingSoon, OK } from '../components/ComingSoon'
+import HeaderSlot from '../components/HeaderSlot'
+import { btn, btnGhost, btnPrimary, capStyle, ComingSoon, OK, Soon } from '../components/ComingSoon'
 
 const SAMPLE = {
   week: '20–26 Apr 2026',
   total: '₹6,212.00',
   delta: '−18% vs last week',
-  split: [['Food & Dining', 2110], ['Shopping', 1640], ['Transport', 1050], ['Other', 1412]] as [string, number][],
+  split: [['Food & dining', 2110], ['Shopping', 1640], ['Travel', 1050], ['Other', 1412]] as [string, number][],
   insights: [
     'Shopping took the biggest share this week, at 26% of spending.',
     'Next week brings four recurring charges, ₹5,251.00 in total.',
@@ -15,19 +16,19 @@ const SAMPLE = {
   lendings: 'Priya Nair has paid back ₹8,000.00 in part. Karan Shah has paid nothing yet.',
 }
 
-const PALETTE = ['var(--accent)', '#8b5cf6', '#f97316', '#60a5fa']
-const inr = (n: number) => `₹${n.toLocaleString('en-IN')}`
+const PALETTE = ['#6366f1', '#8b5cf6', '#22d3ee', '#f59e0b']
+const inr = (n: number) => `₹${n.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
 
 export default function Digest() {
   const d = SAMPLE
   return (
     <div style={{ maxWidth: 820, margin: '0 auto', display: 'flex', flexDirection: 'column', gap: 16 }}>
-      <ComingSoon feature="The weekly digest" />
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
-        <button disabled aria-label="Previous week" style={btnGhost}><ChevronLeft size={14} /></button>
+      <HeaderSlot>
+        <ComingSoon />
+        <Soon aria-label="Previous week" style={btnGhost}><ChevronLeft size={14} /></Soon>
         <span style={{ fontSize: 13, color: C.t2, ...MONO }}>{d.week}</span>
-        <button disabled aria-label="Next week" style={btnGhost}><ChevronRight size={14} /></button>
-      </div>
+        <Soon aria-label="Next week" style={btnGhost}><ChevronRight size={14} /></Soon>
+      </HeaderSlot>
 
       <div style={{ ...card, padding: '22px 24px' }}>
         <div style={capStyle}>Your week in ₹</div>
@@ -60,8 +61,8 @@ export default function Digest() {
 
       <div style={{ ...card, padding: '18px 24px', display: 'flex', alignItems: 'center', gap: 14, flexWrap: 'wrap' }}>
         <div style={{ flex: 1, minWidth: 220, fontSize: 13.5, color: C.t2, lineHeight: 1.5 }}>{d.lendings}</div>
-        <button disabled style={btn}>Review 23 transactions</button>
-        <button disabled style={btnPrimary}>Ask about this week</button>
+        <Soon style={btn}>Review 23 transactions</Soon>
+        <Soon style={btnPrimary}>Ask about this week</Soon>
       </div>
     </div>
   )

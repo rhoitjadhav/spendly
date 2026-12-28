@@ -5,6 +5,7 @@ import { C } from '../lib/theme'
 import { useThemeStore } from '../store/themeStore'
 import { useChatStore } from '../store/chatStore'
 import AskPanel, { AskHeaderButton } from './AskPanel'
+import { HEADER_SLOT_ID } from './HeaderSlot'
 
 function NewChatIcon() {
   return (
@@ -51,7 +52,7 @@ const nav = [
   },
   {
     to: '/digest',
-    label: 'Digest',
+    label: 'Weekly digest',
     icon: <CalendarDays size={17} />,
   },
   {
@@ -179,6 +180,7 @@ export default function Layout() {
             {nav.find(n => n.to === pathname)?.label ?? 'Spendly'}
           </h2>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            <div id={HEADER_SLOT_ID} style={{ display: 'flex', alignItems: 'center', gap: 8 }} />
             {isAsk && messages.length > 0 && (
               <span style={{ fontSize: 12, color: C.t3 }}>Not saved · clears when you refresh</span>
             )}

@@ -1,18 +1,18 @@
 import { C, card, MONO } from '../lib/theme'
-import { BAD, btn, btnPrimary, capStyle, Confidence, ComingSoon, OK, thStyle, WARN } from './ComingSoon'
+import { BAD, btn, btnPrimary, capStyle, Confidence, OK, Soon, thStyle, WARN } from './ComingSoon'
 
-const CATS = ['Food & Dining', 'Shopping', 'Groceries', 'Bill', 'Transport', 'Entertainment', 'Health']
+const CATS = ['Food & dining', 'Shopping', 'Groceries', 'Bills & utilities', 'Travel', 'Entertainment', 'Health']
 
 const SAMPLE = [
   { date: '2 Apr', merchant: 'Swiggy Instamart', cat: 'Shopping', conf: 58, amt: '₹2,030.00' },
-  { date: '3 Apr', merchant: 'UPI/98123/PAYMENT', cat: 'Uncategorized', conf: null, amt: '₹450.00' },
+  { date: '3 Apr', merchant: 'UPI/98123/PAYMENT', cat: 'Uncategorised', conf: null, amt: '₹450.00' },
   { date: '5 Apr', merchant: 'Amazon', cat: 'Shopping', conf: 96, amt: '₹4,899.00' },
   { date: '9 Apr', merchant: 'Decathlon', cat: 'Shopping', conf: 91, amt: '₹2,999.00' },
   { date: '12 Apr', merchant: 'Blinkit', cat: 'Groceries', conf: 88, amt: '₹845.00' },
 ]
 
 function CatPill({ cat }: { cat: string }) {
-  const none = cat === 'Uncategorized'
+  const none = cat === 'Uncategorised'
   return (
     <span style={{ display: 'inline-flex', alignItems: 'center', height: 24, padding: '0 9px', borderRadius: 99, fontSize: 12, whiteSpace: 'nowrap', background: none ? WARN + '1f' : C.inputBg, border: `1px solid ${none ? WARN : C.border}`, color: none ? C.t1 : C.t2 }}>{cat}</span>
   )
@@ -31,25 +31,31 @@ function FixPanel() {
           {CATS.map(c => {
             const sel = c === 'Groceries'
             return (
-              <button key={c} disabled aria-pressed={sel} style={{ height: 34, padding: '0 10px', borderRadius: 8, border: `1px solid ${sel ? C.accentBdr : C.border}`, background: sel ? C.accentSub : C.bg, color: sel ? C.t1 : C.t2, fontSize: 12.5, fontFamily: 'inherit', textAlign: 'left', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 6, cursor: 'not-allowed' }}>
+              <Soon key={c} aria-pressed={sel} style={{ height: 34, padding: '0 10px', borderRadius: 8, border: `1px solid ${sel ? C.accentBdr : C.border}`, background: sel ? C.accentSub : C.bg, color: sel ? C.t1 : C.t2, fontSize: 12.5, fontFamily: 'inherit', textAlign: 'left', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 6, cursor: 'default' }}>
                 <span>{c}</span>{sel && <span style={{ fontSize: 10.5, color: C.accentL, fontWeight: 600 }}>SUGGESTED</span>}
-              </button>
+              </Soon>
             )
           })}
         </div>
       </div>
       <label style={{ display: 'flex', gap: 10, alignItems: 'flex-start', fontSize: 13, color: C.t2, lineHeight: 1.5 }}>
-        <input type="checkbox" defaultChecked disabled style={{ marginTop: 3 }} />
+        <input type="checkbox" defaultChecked style={{ marginTop: 3, accentColor: 'var(--accent)' }} />
         <span>Apply to all 9 Swiggy Instamart transactions<span style={{ display: 'block', fontSize: 12, color: C.t3 }}>Changes 9 past transactions. Future uploads follow this rule.</span></span>
       </label>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, fontSize: 13, color: C.t2 }}>
+        <span>Remember this rule for future uploads</span>
+        <span role="switch" aria-checked="true" aria-label="Remember this rule" style={{ width: 34, height: 20, borderRadius: 99, background: C.accent, position: 'relative', flexShrink: 0 }}>
+          <span style={{ position: 'absolute', right: 3, top: 3, width: 14, height: 14, borderRadius: '50%', background: '#fff' }} />
+        </span>
+      </div>
       <div style={{ borderRadius: 8, background: C.inputBg, border: `1px solid ${C.borderFaint}`, padding: '10px 12px', ...MONO, fontSize: 12, color: C.t2, lineHeight: 1.7 }}>
         <div><span style={{ color: C.t3 }}>Shopping </span><span style={{ color: BAD }}>−₹6,480.00</span></div>
         <div><span style={{ color: C.t3 }}>Groceries </span><span style={{ color: OK }}>+₹6,480.00</span></div>
         <div style={{ fontFamily: "'Inter', sans-serif", fontSize: 11.5, color: C.t3, marginTop: 2 }}>Impact on March totals, shown before you save</div>
       </div>
       <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
-        <button disabled style={btn}>Cancel</button>
-        <button disabled style={btnPrimary}>Save category</button>
+        <Soon style={btn}>Cancel</Soon>
+        <Soon style={btnPrimary}>Save category</Soon>
       </div>
     </div>
   )
@@ -58,8 +64,7 @@ function FixPanel() {
 export default function ReviewQueuePreview() {
   return (
     <div>
-      <ComingSoon feature="Category correction" />
-      <div style={{ display: 'flex', gap: 16, alignItems: 'flex-start', flexWrap: 'wrap' }}>
+      <div style={{ display: 'flex', gap: 24, alignItems: 'flex-start', flexWrap: 'wrap' }}>
         <div style={{ flex: 1, minWidth: 320 }}>
           <div style={{ ...card, overflow: 'hidden' }}>
             <div style={{ overflowX: 'auto' }}>
