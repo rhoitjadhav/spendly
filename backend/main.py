@@ -1,28 +1,37 @@
-import os
 import sys
 
 import uvicorn
-from fastapi import FastAPI
+from common.exceptions import AppError
+from config import CORS_ORIGINS
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 
 
-def run_app():
-    from app.routers.export import router as export_router
-    from app.routers.jobs import router as jobs_router
-    from app.routers.lendings import router as lendings_router
-    from app.routers.stats import router as stats_router
-    from app.routers.transactions import router as transactions_router
-    from app.routers.upload import router as upload_router
+def run_app() -> FastAPI:
+    from app.export.routes import router as export_router
+    from app.jobs.routes import router as jobs_router
+    from app.lendings.routes import router as lendings_router
+    from app.stats.routes import router as stats_router
+    from app.transactions.routes import router as transactions_router
+    from app.upload.routes import router as upload_router
 
     app = FastAPI(title="Spendly", version="1.0.0")
 
     app.add_middleware(
         CORSMiddleware,
-        allow_origins=os.getenv("CORS_ORIGINS", "http://localhost:3000").split(","),
+        allow_origins=CORS_ORIGINS,
         allow_credentials=True,
         allow_methods=["*"],
         allow_headers=["*"],
     )
+
+    @app.exception_handler(AppError)
+    async def app_error_handler(request: Request, exc: AppError) -> JSONResponse:
+        return JSONResponse(
+            status_code=exc.status_code,
+            content={"detail": {"detail": str(exc), "code": exc.code}},
+        )
 
     app.include_router(upload_router)
     app.include_router(jobs_router)
@@ -38,7 +47,7 @@ def run_app():
     return app
 
 
-def run_ai():
+def run_ai() -> FastAPI:
     from ai.routers import router as ai_router
 
     app = FastAPI(title="Agents", version="1.0.0")
