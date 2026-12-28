@@ -2,6 +2,7 @@ import uuid
 from decimal import Decimal
 
 from common.exceptions import LendingNotFoundError
+from common.utils import compute_lending_status
 from database import get_session
 from fastapi import Depends
 from repositories.lendings.constants import LendingStatus
@@ -10,14 +11,6 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.lendings.schemas import LendingCreate, LendingResponse, LendingUpdate
-
-
-def _compute_status(amount: Decimal, amount_repaid: Decimal) -> LendingStatus:
-    if amount_repaid <= 0:
-        return LendingStatus.OUTSTANDING
-    if amount_repaid >= amount:
-        return LendingStatus.SETTLED
-    return LendingStatus.PARTIAL
 
 
 class LendingService:
@@ -70,7 +63,7 @@ class LendingService:
         if payload.status is not None:
             lending.status = payload.status
         else:
-            lending.status = _compute_status(lending.amount, lending.amount_repaid)
+            lending.status = compute_lending_status(lending.amount, lending.amount_repaid)
         await self._session.commit()
         await self._session.refresh(lending)
         return LendingResponse.model_validate(lending)

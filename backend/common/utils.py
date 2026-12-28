@@ -1,10 +1,12 @@
 """Helpers shared across modules and workers."""
 
 from datetime import date
+from decimal import Decimal
 
 import arq
 import arq.connections
 from config import REDIS_URL
+from repositories.lendings.constants import LendingStatus
 
 
 def build_filters(
@@ -43,3 +45,11 @@ async def get_redis() -> arq.ArqRedis:
     return await arq.create_pool(
         arq.connections.RedisSettings.from_dsn(REDIS_URL)
     )
+
+
+def compute_lending_status(amount: Decimal, amount_repaid: Decimal) -> LendingStatus:
+    if amount_repaid <= 0:
+        return LendingStatus.OUTSTANDING
+    if amount_repaid >= amount:
+        return LendingStatus.SETTLED
+    return LendingStatus.PARTIAL
