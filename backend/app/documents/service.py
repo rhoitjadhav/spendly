@@ -3,14 +3,12 @@ import io
 import uuid
 
 import arq
-import arq.connections
 from common.exceptions import (
     InvalidFileTypeError,
     InvalidSourceError,
     JobNotFoundError,
 )
 from common.schemas import UploadJobResponse
-from config import REDIS_URL
 from database import get_session
 from fastapi import Depends
 from repositories.transactions.models import Transaction
@@ -20,12 +18,6 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.documents.constants import CSV_FIELDNAMES, VALID_SOURCES
-
-
-async def get_redis() -> arq.ArqRedis:
-    return await arq.create_pool(
-        arq.connections.RedisSettings.from_dsn(REDIS_URL)
-    )
 
 
 class DocumentService:

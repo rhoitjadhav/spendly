@@ -2,6 +2,7 @@ import uuid
 from datetime import date
 
 import arq
+from common.dependencies import get_redis
 from common.schemas import UploadJobResponse
 from common.utils import build_filters
 from fastapi import APIRouter, Depends, File, Form, UploadFile
@@ -9,7 +10,7 @@ from fastapi.responses import StreamingResponse
 from repositories.transactions.models import Transaction
 
 from app.documents.constants import CSV_FILENAME
-from app.documents.service import DocumentService, get_redis
+from app.documents.service import DocumentService
 
 router = APIRouter(prefix="/api/v1/documents", tags=["Documents"])
 
