@@ -524,7 +524,7 @@ function AsstMsg({ m, compact, onRetry, onSuggest }: { m: AssistantMessage; comp
         )}
         {m.nodata && (
           <div style={{ marginTop: 12 }}>
-            <button onClick={() => window.location.assign('/upload')} style={{ ...ghostBtn, height: 30, padding: '0 11px', border: `1px solid ${C.border}`, color: C.t1 }}>
+            <button onClick={() => window.location.assign('/documents')} style={{ ...ghostBtn, height: 30, padding: '0 11px', border: `1px solid ${C.border}`, color: C.t1 }}>
               <UploadIcon /> Upload a statement
             </button>
           </div>

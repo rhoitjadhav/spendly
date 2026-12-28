@@ -1,15 +1,15 @@
 import { useEffect } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { CheckCircle, XCircle, Loader } from 'lucide-react'
-import { fetchJob, type UploadJob } from '../api/upload'
+import { fetchDocumentJob, type UploadJob } from '../api/documents'
 import { C } from '../lib/theme'
 
 interface Props { jobId: string; onComplete: (job: UploadJob) => void }
 
-export default function UploadProgress({ jobId, onComplete }: Props) {
+export default function DocumentProgress({ jobId, onComplete }: Props) {
   const { data: job } = useQuery({
     queryKey: ['job', jobId],
-    queryFn: () => fetchJob(jobId),
+    queryFn: () => fetchDocumentJob(jobId),
     refetchInterval: (q) => {
       const status = q.state.data?.status
       return status === 'completed' || status === 'failed' ? false : 1500

@@ -46,3 +46,12 @@ class MonthSnapshot(BaseModel):
     top_category_pct: Decimal
     biggest_jump_category: str | None
     biggest_jump_amount: Decimal
+
+
+class AnalyticsSummary(BaseModel):
+    summary: SummaryStats
+    by_category: list[CategoryStat]
+    by_month: list[MonthStat]
+    by_day: list[DayStat]
+    top_merchants: list[MerchantStat]
+    month_snapshot: MonthSnapshot

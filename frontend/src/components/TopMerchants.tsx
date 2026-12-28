@@ -1,4 +1,4 @@
-import type { MerchantStat } from '../api/stats'
+import type { MerchantStat } from '../api/analytics'
 import { formatCurrency } from '../lib/utils'
 import { C, MONO } from '../lib/theme'
 

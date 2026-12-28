@@ -8,7 +8,8 @@ from repositories.transactions.models import Transaction
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.stats.schemas import (
+from app.analytics.schemas import (
+    AnalyticsSummary,
     CategoryStat,
     DayStat,
     MerchantStat,
@@ -18,11 +19,22 @@ from app.stats.schemas import (
 )
 
 
-class StatsService:
-    """Business logic for spending statistics."""
+class AnalyticsService:
+    """Business logic for spending analytics."""
 
     def __init__(self, session: AsyncSession = Depends(get_session)):
         self._session = session
+
+    async def overview(self, filters: list, merchant_limit: int) -> AnalyticsSummary:
+        """Full dashboard payload: all analytics slices in one response."""
+        return AnalyticsSummary(
+            summary=await self.summary(filters),
+            by_category=await self.by_category(filters),
+            by_month=await self.by_month(filters),
+            by_day=await self.by_day(filters),
+            top_merchants=await self.top_merchants(filters, merchant_limit),
+            month_snapshot=await self.month_snapshot(),
+        )
 
     async def summary(self, filters: list) -> SummaryStats:
         result = await self._session.execute(

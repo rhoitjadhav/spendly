@@ -9,12 +9,10 @@ from fastapi.responses import JSONResponse
 
 
 def run_app() -> FastAPI:
-    from app.export.routes import router as export_router
-    from app.jobs.routes import router as jobs_router
+    from app.analytics.routes import router as analytics_router
+    from app.documents.routes import router as documents_router
     from app.lendings.routes import router as lendings_router
-    from app.stats.routes import router as stats_router
     from app.transactions.routes import router as transactions_router
-    from app.upload.routes import router as upload_router
 
     app = FastAPI(title="Spendly", version="1.0.0")
 
@@ -33,11 +31,9 @@ def run_app() -> FastAPI:
             content={"detail": {"detail": str(exc), "code": exc.code}},
         )
 
-    app.include_router(upload_router)
-    app.include_router(jobs_router)
+    app.include_router(documents_router)
     app.include_router(transactions_router)
-    app.include_router(stats_router)
-    app.include_router(export_router)
+    app.include_router(analytics_router)
     app.include_router(lendings_router)
 
     @app.get("/health")

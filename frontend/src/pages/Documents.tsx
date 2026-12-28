@@ -1,8 +1,8 @@
 import { useCallback, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import DropZone from '../components/DropZone'
-import UploadProgress from '../components/UploadProgress'
-import { uploadFile, type UploadJob } from '../api/upload'
+import DocumentProgress from '../components/DocumentProgress'
+import { uploadDocument, type UploadJob } from '../api/documents'
 import { C } from '../lib/theme'
 
 const SOURCES = [
@@ -18,7 +18,7 @@ const TIPS = [
   'Transactions are deduplicated automatically, so re-uploading an older statement is safe.',
 ]
 
-export default function Upload() {
+export default function Documents() {
   const qc = useQueryClient()
   const [source, setSource] = useState('navi')
   const [jobId, setJobId] = useState<string | null>(null)
@@ -30,7 +30,7 @@ export default function Upload() {
     setJobId(null)
     setUploading(true)
     try {
-      const job = await uploadFile(file, source)
+      const job = await uploadDocument(file, source)
       setJobId(job.id)
     } catch {
       setError('Upload failed. Please try again.')
@@ -42,11 +42,7 @@ export default function Upload() {
   const handleComplete = useCallback((job: UploadJob) => {
     if (job.status === 'completed') {
       qc.invalidateQueries({ queryKey: ['transactions'] })
-      qc.invalidateQueries({ queryKey: ['summary'] })
-      qc.invalidateQueries({ queryKey: ['byCategory'] })
-      qc.invalidateQueries({ queryKey: ['byMonth'] })
-      qc.invalidateQueries({ queryKey: ['byDay'] })
-      qc.invalidateQueries({ queryKey: ['topMerchants'] })
+      qc.invalidateQueries({ queryKey: ['analytics'] })
     }
   }, [qc])
 
@@ -89,7 +85,7 @@ export default function Upload() {
       {!jobId && !uploading && <DropZone onFile={handleFile} />}
       {uploading && <p style={{ fontSize: 13, color: C.t4, textAlign: 'center' }}>Uploading…</p>}
       {error && <p style={{ fontSize: 13, color: '#f87171', textAlign: 'center' }}>{error}</p>}
-      {jobId && <UploadProgress jobId={jobId} onComplete={handleComplete} />}
+      {jobId && <DocumentProgress jobId={jobId} onComplete={handleComplete} />}
 
       {jobId && (
         <button
