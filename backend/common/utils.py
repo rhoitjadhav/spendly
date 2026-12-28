@@ -2,6 +2,10 @@
 
 from datetime import date
 
+import arq
+import arq.connections
+from config import REDIS_URL
+
 
 def build_filters(
     model: type,
@@ -33,3 +37,9 @@ def extract_merchant(description: str) -> str:
             break
     words = description.split()
     return " ".join(words[:3]) if words else description
+
+
+async def get_redis() -> arq.ArqRedis:
+    return await arq.create_pool(
+        arq.connections.RedisSettings.from_dsn(REDIS_URL)
+    )

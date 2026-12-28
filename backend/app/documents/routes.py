@@ -2,9 +2,8 @@ import uuid
 from datetime import date
 
 import arq
-from common.dependencies import get_redis
 from common.schemas import UploadJobResponse
-from common.utils import build_filters
+from common.utils import build_filters, get_redis
 from fastapi import APIRouter, Depends, File, Form, UploadFile
 from fastapi.responses import StreamingResponse
 from repositories.transactions.models import Transaction
