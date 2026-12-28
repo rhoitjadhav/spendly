@@ -61,12 +61,3 @@ export async function bulkDeleteTransactions(ids: string[]): Promise<{ deleted: 
   const { data } = await client.post('/transactions/bulk-delete', { ids })
   return data
 }
-
-export function buildExportUrl(filters: TransactionFilters): string {
-  const params = new URLSearchParams()
-  if (filters.category) params.set('category', filters.category)
-  if (filters.start) params.set('start', filters.start)
-  if (filters.end) params.set('end', filters.end)
-  if (filters.search) params.set('search', filters.search)
-  return `/api/v1/export/csv?${params.toString()}`
-}

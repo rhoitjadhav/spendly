@@ -1,6 +1,6 @@
 from decimal import Decimal
 
-from app.services.filters import should_include
+from workers.filters import should_include
 
 
 def test_debit_included():

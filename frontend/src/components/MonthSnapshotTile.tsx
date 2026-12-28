@@ -1,5 +1,5 @@
 import { TrendingDown, TrendingUp } from 'lucide-react'
-import { type MonthSnapshot } from '../api/stats'
+import { type MonthSnapshot } from '../api/analytics'
 import { MONO } from '../lib/theme'
 import { formatCurrency } from '../lib/utils'
 

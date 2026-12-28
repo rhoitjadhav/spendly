@@ -2,14 +2,12 @@ import asyncio
 import os
 from logging.config import fileConfig
 
-from alembic import context
+import repositories  # noqa: F401
+from database import Base
 from sqlalchemy import Connection
 from sqlalchemy.ext.asyncio import create_async_engine
 
-from app.db.base import Base
-from app.models.lending import Lending  # noqa: F401
-from app.models.transaction import Transaction  # noqa: F401
-from app.models.upload_job import UploadJob  # noqa: F401
+from alembic import context
 
 config = context.config
 if config.config_file_name:

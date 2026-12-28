@@ -1,5 +1,5 @@
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
-import type { MonthStat } from '../api/stats'
+import type { MonthStat } from '../api/analytics'
 import { C, MONO } from '../lib/theme'
 import { useThemeStore } from '../store/themeStore'
 

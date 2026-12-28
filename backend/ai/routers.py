@@ -1,9 +1,11 @@
+from fastapi import APIRouter, Depends
+from sqlalchemy.ext.asyncio import AsyncSession
+
 from ai.agents.ask.agent import AskAgent
 from ai.agents.categorizer.agent import CategorizerAgent
 from ai.agents.categorizer.schemas import CategorizeBatchInput, CategorizeBatchOutput
 from ai.common.schemas import ModelQueryRequest
-from app.db.session import AsyncSession, get_session
-from fastapi import APIRouter, Depends
+from database import get_session
 
 router = APIRouter(prefix="/api/v1", tags=["AI"])
 

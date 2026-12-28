@@ -2,11 +2,11 @@ from datetime import date
 from decimal import Decimal
 from unittest.mock import patch
 
-from app.parsers.base import BaseParser
-from app.parsers.navi import NaviParser
-from app.parsers.phonepe import PhonePeParser
-from app.parsers.googlepay import GooglePayParser
-from app.parsers.detector import detect_parser
+from workers.parsers.base import BaseParser
+from workers.parsers.detector import detect_parser
+from workers.parsers.googlepay import GooglePayParser
+from workers.parsers.navi import NaviParser
+from workers.parsers.phonepe import PhonePeParser
 
 # ---------------------------------------------------------------------------
 # Navi
@@ -31,7 +31,7 @@ def test_navi_parses_debit_row():
     with patch.object(BaseParser, "extract_text", return_value=text):
         txns = NaviParser().parse(b"fake")
     assert len(txns) == 1
-    assert txns[0].amount == Decimal("-250")
+    assert txns[0].amount == Decimal(-250)
     assert txns[0].description == "Paid to Swiggy"
     assert txns[0].date == date(2025, 1, 14)
     assert txns[0].note == "food"
@@ -52,8 +52,8 @@ def test_navi_parses_multiple_rows():
     with patch.object(BaseParser, "extract_text", return_value=text):
         txns = NaviParser().parse(b"fake")
     assert len(txns) == 2
-    assert txns[0].amount == Decimal("-250")
-    assert txns[1].amount == Decimal("-180")
+    assert txns[0].amount == Decimal(-250)
+    assert txns[1].amount == Decimal(-180)
 
 
 def test_navi_excludes_received_from():
@@ -67,7 +67,7 @@ def test_navi_excludes_received_from():
     with patch.object(BaseParser, "extract_text", return_value=text):
         txns = NaviParser().parse(b"fake")
     assert len(txns) == 1
-    assert txns[0].amount == Decimal("500")   # positive → filter will drop it
+    assert txns[0].amount == Decimal(500)   # positive → filter will drop it
 
 
 def test_navi_amount_with_comma():
@@ -79,7 +79,7 @@ def test_navi_amount_with_comma():
     )
     with patch.object(BaseParser, "extract_text", return_value=text):
         txns = NaviParser().parse(b"fake")
-    assert txns[0].amount == Decimal("-1500")
+    assert txns[0].amount == Decimal(-1500)
 
 
 # ---------------------------------------------------------------------------

@@ -1,22 +1,6 @@
-CATEGORIES: list[str] = [
-    "Food & Dining",
-    "Transport",
-    "Groceries",
-    "Shopping",
-    "Entertainment",
-    "Subscriptions",
-    "Health",
-    "Recharge",
-    "Bill",
-    "Rent",
-    "Family",
-    "Household",
-    "Social Life",
-    "Lending",
-    "Education",
-    "Finance",
-    "Uncategorized",
-]
+from common.constants import Categories
+
+CATEGORIES: list[str] = Categories.values()
 
 CATEGORY_RULES: dict[str, list[str]] = {
     "Food & Dining": [
@@ -309,7 +293,7 @@ CATEGORY_RULES: dict[str, list[str]] = {
         "mixer",
         "grinder",
     ],
-    "Social Life": [
+    "Social": [
         "party",
         "birthday",
         "celebration",

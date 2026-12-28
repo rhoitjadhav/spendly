@@ -28,7 +28,7 @@ services:
       start_period: 10s
 
   backend:
-    build: ./backend/app
+    build: ./backend
     ports:
       - "8000:8000"
     env_file: .env
@@ -48,7 +48,7 @@ services:
       start_period: 15s
 
   worker:
-    build: ./backend/app
+    build: ./backend
     env_file: .env
     depends_on:
       postgres:
@@ -57,10 +57,12 @@ services:
         condition: service_healthy
     volumes:
       - ./backend:/app
-    command: python -m arq app.workers.pdf_worker.WorkerSettings
+    command: python -m arq workers.pdf_worker.WorkerSettings
 
   ai:
-    build: backend/ai
+    build:
+      context: ./backend
+      dockerfile: ai/Dockerfile
     env_file: .env
     ports:
       - "8100:8100"

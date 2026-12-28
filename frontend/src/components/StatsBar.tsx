@@ -1,5 +1,5 @@
 import { formatCurrency } from '../lib/utils'
-import type { SummaryStats, CategoryStat, MerchantStat } from '../api/stats'
+import type { SummaryStats, CategoryStat, MerchantStat } from '../api/analytics'
 import { C, MONO } from '../lib/theme'
 import { useIsMobile } from '../hooks/useIsMobile'
 

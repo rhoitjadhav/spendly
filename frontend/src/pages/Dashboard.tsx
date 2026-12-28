@@ -1,6 +1,6 @@
 
 import { useQuery } from '@tanstack/react-query'
-import { fetchByCategory, fetchByDay, fetchByMonth, fetchMonthSnapshot, fetchSummary, fetchTopMerchants } from '../api/stats'
+import { fetchAnalytics } from '../api/analytics'
 import CategoryChart from '../components/CategoryChart'
 import DailyChart from '../components/DailyChart'
 import FilterBar from '../components/FilterBar'
@@ -16,12 +16,12 @@ export default function Dashboard() {
 
   const monthLabel = new Date().toLocaleString('en-IN', { month: 'short', year: 'numeric' })
 
-  const summary      = useQuery({ queryKey: ['summary', filters],      queryFn: () => fetchSummary(filters) })
-  const byCategory   = useQuery({ queryKey: ['byCategory', filters],   queryFn: () => fetchByCategory(filters) })
-  const byMonth      = useQuery({ queryKey: ['byMonth', filters],      queryFn: () => fetchByMonth(filters) })
-  const byDay        = useQuery({ queryKey: ['byDay', filters],        queryFn: () => fetchByDay(filters) })
-  const topMerchants = useQuery({ queryKey: ['topMerchants', filters], queryFn: () => fetchTopMerchants(filters) })
-  const snapshot     = useQuery({ queryKey: ['monthSnapshot'],         queryFn: fetchMonthSnapshot })
+  const analytics = useQuery({
+    queryKey: ['analytics', filters],
+    queryFn: () => fetchAnalytics(filters),
+  })
+  const data = analytics.data
+  const isLoading = analytics.isLoading
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
@@ -38,23 +38,23 @@ export default function Dashboard() {
 
       <FilterBar />
 
-      <MonthSnapshotTile data={snapshot.data} isLoading={snapshot.isLoading} />
+      <MonthSnapshotTile data={data?.month_snapshot} isLoading={isLoading} />
 
       <StatsBar
-        data={summary.data}
-        isLoading={summary.isLoading}
-        topCategory={byCategory.data?.[0]}
-        topMerchant={topMerchants.data?.[0]}
+        data={data?.summary}
+        isLoading={isLoading}
+        topCategory={data?.by_category?.[0]}
+        topMerchant={data?.top_merchants?.[0]}
       />
 
       {/* Charts row: category (fixed) + daily (flex) */}
       <div className="charts-row" style={{ display: 'flex', gap: 14, alignItems: 'stretch' }}>
-        <CategoryChart data={byCategory.data} isLoading={byCategory.isLoading} />
-        <DailyChart data={byDay.data} isLoading={byDay.isLoading} />
+        <CategoryChart data={data?.by_category} isLoading={isLoading} />
+        <DailyChart data={data?.by_day} isLoading={isLoading} />
       </div>
 
-      <MonthlyChart data={byMonth.data} isLoading={byMonth.isLoading} />
-      <TopMerchants data={topMerchants.data} isLoading={topMerchants.isLoading} />
+      <MonthlyChart data={data?.by_month} isLoading={isLoading} />
+      <TopMerchants data={data?.top_merchants} isLoading={isLoading} />
     </div>
   )
 }
