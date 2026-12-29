@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import type { CategoryStat } from '../api/stats'
+import type { CategoryStat } from '../api/analytics'
 import { C, MONO } from '../lib/theme'
 import { CATEGORY_COLORS } from './StatsBar'
 

@@ -1,5 +1,5 @@
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
-import type { DayStat } from '../api/stats'
+import type { DayStat } from '../api/analytics'
 import { C, MONO } from '../lib/theme'
 import { useThemeStore } from '../store/themeStore'
 

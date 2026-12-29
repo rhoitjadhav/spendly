@@ -1,7 +1,20 @@
+import { useState } from 'react'
 import { Link, Outlet, useLocation } from 'react-router-dom'
-import { Moon, Sun, Users } from 'lucide-react'
+import { CalendarDays, Moon, Repeat, Sun, Users } from 'lucide-react'
 import { C } from '../lib/theme'
 import { useThemeStore } from '../store/themeStore'
+import { useChatStore } from '../store/chatStore'
+import AskPanel, { AskHeaderButton } from './AskPanel'
+import { HEADER_SLOT_ID } from './HeaderSlot'
+
+function NewChatIcon() {
+  return (
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ flexShrink: 0, display: 'block' }}>
+      <path d="M12 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/>
+      <path d="M18.375 2.625a2.121 2.121 0 1 1 3 3L12 15l-4 1 1-4Z"/>
+    </svg>
+  )
+}
 
 const nav = [
   {
@@ -33,8 +46,18 @@ const nav = [
     icon: <Users size={17} />,
   },
   {
-    to: '/upload',
-    label: 'Upload',
+    to: '/recurring',
+    label: 'Recurring',
+    icon: <Repeat size={17} />,
+  },
+  {
+    to: '/digest',
+    label: 'Weekly digest',
+    icon: <CalendarDays size={17} />,
+  },
+  {
+    to: '/documents',
+    label: 'Documents',
     icon: (
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
         <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
@@ -43,16 +66,34 @@ const nav = [
       </svg>
     ),
   },
+  {
+    to: '/ask',
+    label: 'Ask',
+    icon: (
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/>
+        <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/>
+        <path d="M12 17h.01"/>
+      </svg>
+    ),
+  },
 ]
+
+// Pages where the Ask slide-over button appears in the header
+const ASK_PANEL_PAGES = ['/dashboard', '/transactions', '/lendings']
 
 export default function Layout() {
   const { pathname } = useLocation()
   const { isDark, toggle } = useThemeStore()
+  const { messages, reset: resetChat } = useChatStore()
+  const [panelOpen, setPanelOpen] = useState(false)
+  const isAsk = pathname === '/ask'
+  const showAskBtn = ASK_PANEL_PAGES.includes(pathname)
 
   return (
     <div className="layout-root" style={{ display: 'flex', height: '100vh', background: C.bg }}>
 
-      {/* Sidebar — hidden on mobile via .sidebar CSS class */}
+      {/* Sidebar — hidden on mobile */}
       <aside className="sidebar" style={{ width: 220, minWidth: 220, background: C.nav, borderRight: `1px solid ${C.borderFaint}`, display: 'flex', flexDirection: 'column', height: '100vh', position: 'sticky', top: 0 }}>
 
         {/* Logo */}
@@ -62,7 +103,7 @@ export default function Layout() {
               <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 14.5v-9l6 4.5-6 4.5z"/>
             </svg>
           </div>
-          <span style={{ fontSize: 15, fontWeight: 700, color: C.t1, letterSpacing: '-0.3px' }}>UPI Tracker</span>
+          <span style={{ fontSize: 15, fontWeight: 700, color: C.t1, letterSpacing: '-0.3px' }}>Spendly</span>
         </div>
 
         {/* Nav */}
@@ -118,7 +159,7 @@ export default function Layout() {
           </button>
         </div>
 
-        {/* Footer / user */}
+        {/* Footer */}
         <div style={{ padding: '14px 16px', borderTop: `1px solid ${C.borderFaint}` }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
             <div style={{ width: 32, height: 32, borderRadius: 8, background: 'var(--grad)', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 13, fontWeight: 700, flexShrink: 0 }}>
@@ -134,31 +175,64 @@ export default function Layout() {
 
       {/* Main content column */}
       <div className="layout-main" style={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden', minWidth: 0 }}>
-        <header className="layout-header" style={{ background: C.nav, borderBottom: `1px solid ${C.border}`, padding: '14px 24px', flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+        <header className="layout-header" style={{ background: C.nav, borderBottom: `1px solid ${C.borderFaint}`, padding: '14px 24px', flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
           <h2 style={{ fontSize: 14, fontWeight: 600, color: C.t1, margin: 0 }}>
-            {nav.find(n => n.to === pathname)?.label ?? 'UPI Tracker'}
+            {nav.find(n => n.to === pathname)?.label ?? 'Spendly'}
           </h2>
-          {/* Theme toggle button — visible only on mobile (sidebar hidden) */}
-          <button
-            onClick={toggle}
-            className="mob-theme-btn"
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            <div id={HEADER_SLOT_ID} style={{ display: 'flex', alignItems: 'center', gap: 8 }} />
+            {isAsk && messages.length > 0 && (
+              <span style={{ fontSize: 12, color: C.t3 }}>Not saved · clears when you refresh</span>
+            )}
+            {isAsk && (
+              <button
+                className="ask-btn"
+                onClick={resetChat}
+                style={{ display: 'inline-flex', alignItems: 'center', gap: 7, height: 32, padding: '0 12px', borderRadius: 8, border: `1px solid ${C.border}`, background: C.surface, color: C.t1, fontSize: 13, fontWeight: 500, cursor: 'pointer', fontFamily: 'inherit' }}
+              >
+                <NewChatIcon /> New chat
+              </button>
+            )}
+            {showAskBtn && (
+              <AskHeaderButton open={panelOpen} onClick={() => setPanelOpen(o => !o)} />
+            )}
+            {/* Theme toggle — mobile only */}
+            <button
+              onClick={toggle}
+              className="mob-theme-btn"
+              style={{
+                display: 'none',
+                alignItems: 'center', justifyContent: 'center',
+                width: 32, height: 32, borderRadius: 8,
+                border: `1px solid ${C.borderFaint}`, background: 'transparent',
+                color: C.t4, cursor: 'pointer',
+              }}
+            >
+              {isDark ? <Sun size={16} /> : <Moon size={16} />}
+            </button>
+          </div>
+        </header>
+
+        {/* Relative wrapper so the panel can be absolute-positioned inside */}
+        <div style={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden', position: 'relative', minWidth: 0 }}>
+          <main
+            className="layout-content"
             style={{
-              display: 'none',
-              alignItems: 'center', justifyContent: 'center',
-              width: 32, height: 32, borderRadius: 8,
-              border: `1px solid ${C.borderFaint}`, background: 'transparent',
-              color: C.t4, cursor: 'pointer',
+              flex: 1,
+              overflow: isAsk ? 'hidden' : 'auto',
+              padding: isAsk ? 0 : 24,
+              display: isAsk ? 'flex' : 'block',
+              flexDirection: isAsk ? 'column' : undefined,
             }}
           >
-            {isDark ? <Sun size={16} /> : <Moon size={16} />}
-          </button>
-        </header>
-        <main className="layout-content" style={{ flex: 1, overflow: 'auto', padding: 24 }}>
-          <Outlet />
-        </main>
+            <Outlet />
+          </main>
+
+          <AskPanel open={panelOpen} onClose={() => setPanelOpen(false)} />
+        </div>
       </div>
 
-      {/* Bottom nav — visible only on mobile via CSS */}
+      {/* Bottom nav — mobile only */}
       <nav
         className="bottom-nav"
         style={{
